@@ -73,8 +73,11 @@ Or copy `skills/show/` into your agent's skills folder. With [skillshare](https:
 ### First run
 
 ```bash
-node <skill folder>/scripts/show.mjs setup            # once per machine: ~/.show, Playwright, local server
-node <skill folder>/scripts/show.mjs setup --service  # also keep the server running across reboots
+# once per machine: ~/.show, Playwright, local server
+node <skill folder>/scripts/show.mjs setup
+
+# or also keep the server running across reboots
+node <skill folder>/scripts/show.mjs setup --service
 ```
 
 | Needs | Used for |

@@ -73,8 +73,11 @@ npx skills add kimjisub/show
 ### 처음 한 번
 
 ```bash
-node <스킬 폴더>/scripts/show.mjs setup            # 기기마다 한 번: ~/.show, Playwright, 로컬 서버
-node <스킬 폴더>/scripts/show.mjs setup --service  # 재부팅 뒤에도 서버를 띄워 둔다
+# 기기마다 한 번: ~/.show, Playwright, 로컬 서버
+node <스킬 폴더>/scripts/show.mjs setup
+
+# 재부팅 뒤에도 서버를 띄워 두려면
+node <스킬 폴더>/scripts/show.mjs setup --service
 ```
 
 | 필요한 것 | 쓰는 곳 |

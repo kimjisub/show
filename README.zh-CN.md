@@ -73,8 +73,11 @@ npx skills add kimjisub/show
 ### 首次运行
 
 ```bash
-node <技能目录>/scripts/show.mjs setup            # 每台机器一次: ~/.show、Playwright、本地服务器
-node <技能目录>/scripts/show.mjs setup --service  # 重启后也保持服务器运行
+# 每台机器一次: ~/.show、Playwright、本地服务器
+node <技能目录>/scripts/show.mjs setup
+
+# 如需重启后也保持服务器运行
+node <技能目录>/scripts/show.mjs setup --service
 ```
 
 | 依赖 | 用途 |
