@@ -24,7 +24,7 @@ const fmt = (v) => (Math.abs(v) >= 1000 ? v.toLocaleString("en-US") : String(r2(
 const withUnit = (v, unit) => (unit ? `${v}${unit.length > 1 || /[가-힣]/.test(unit) ? " " : ""}${unit}` : v);
 // 14단위 라벨이 휴대폰에서도 12px 아래로 줄지 않게, 그림은 이 폭 아래로 줄지 않고 틀 안에서 가로로 밀린다
 // 넓은 화면에서는 라벨이 본문보다 커지지 않게 1.25배까지만 늘어난다
-const svgOpen = (cls, w, h, label) => `<svg class="ve-svg ve-form ${cls}" style="--ve-min:${Math.ceil((w * 12) / 14)}px; max-width:${Math.round(w * 1.25)}px" viewBox="0 0 ${r2(w)} ${r2(h)}" role="img" aria-label="${esc(label || "")}">`;
+const svgOpen = (cls, w, h, label) => `<svg class="ve-svg ve-form ${cls}" style="--ve-min:${Math.ceil((w * 12) / 14)}px; --ve-w:${Math.round(w)}px" viewBox="0 0 ${r2(w)} ${r2(h)}" role="img" aria-label="${esc(label || "")}">`;
 const frame = (svg) => `<div class="frame">${svg}</div>`;
 
 function needLabel(n, { warnings, where }) {

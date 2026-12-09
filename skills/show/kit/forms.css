@@ -2,6 +2,9 @@
 .ve-form { font: 500 14px var(--font-body); }
 .ve-form text { fill: var(--text-dim); dominant-baseline: central; font-family: var(--font-body); }
 .ve-form .ve-axis-t { font-size: 14px; }
+/* 그려질 폭의 상한. 글자 14 단위가 화면 17.5px, 이미지 22.4px 를 넘지 않게 키운다(이미지 하한 18px) */
+.ve-form { max-width: calc(var(--ve-w) * 1.25); }
+html[data-image] .ve-form { max-width: calc(var(--ve-w) * 1.6); }
 .ve-form text.l { text-anchor: end; } .ve-form text.s, .ve-form text.r { text-anchor: start; } .ve-form text.e { text-anchor: end; } .ve-form text.m { text-anchor: middle; }
 .ve-grid { fill: none; stroke: var(--border); stroke-width: 1; }
 
