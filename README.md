@@ -1,48 +1,142 @@
-# show
+<div align="center">
+  <h1>show</h1>
+  <p>An agent skill that turns answers you would have to redraw in your head into one HTML page or one PNG: diagrams, charts, before and after, real screenshots, diffs.</p>
+  <p><b>English</b> | <a href="README.ko.md">한국어</a> | <a href="README.ja.md">日本語</a> | <a href="README.zh-CN.md">简体中文</a></p>
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
+    <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkimjisub%2Fshow%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&style=flat-square&color=287A3D" alt="Version"></a>
+    <a href="https://github.com/kimjisub/show/stargazers"><img src="https://img.shields.io/github/stars/kimjisub/show?style=flat-square" alt="Stars"></a>
+    <img src="https://img.shields.io/badge/Claude%20Code-supported-6B5B95?style=flat-square" alt="Claude Code">
+    <img src="https://img.shields.io/badge/Codex%20%7C%20Gemini%20CLI%20%7C%20Hermes-skill%20folder-222222?style=flat-square" alt="Other agents">
+  </p>
+</div>
 
-AI output mostly arrives as text, and the reader has to redraw it in their head as screens, structure, order and size. Where that redrawing stalls is the bottleneck this skill looks for. It then builds one HTML page that draws it instead: a structure diagram, step playback, a figure you can change, a trend line, a Vega-Lite chart drawn straight from a data file (scatter, distribution, heatmap, small multiples), before and after values, a timeline, a tree, a matrix, a 2x2, a sequence diagram, real screenshots side by side, a drawing, or a diff. The renderer points at numbers, arrows and versions still written as sentences. When nothing in the kit fits, it builds the part inside the page. Reports for other people get counted verdicts, decisions collected on the page, a phone layout and A4 print. For a messenger, the same page can go out as one PNG with large text and a bundled Korean font, so it reads on a phone and renders on a server without Korean fonts.
+<p align="center"><img src="docs/images/hero.jpg" alt="Left: an agent's answer drawn as ASCII boxes in a terminal. Right: the same answer as a show image with three numbers and a flow diagram" width="960"></p>
 
-Skill docs, verdict words and templates are in Korean.
+```
+> show me how a read goes through the cache
+> compare p95 latency across the last four releases
+> report what changed, and what changed outside what I asked
+> send it as an image for Slack
+```
+
+## Why
+
+Agent output arrives as text. When the answer is a structure, a flow, a set of numbers or a before and after, the reader has to rebuild the picture in their head line by line. Agents then reach for ASCII boxes, which wrap and misalign as soon as the terminal is narrow or the labels are not Latin.
+
+show finds the spot where the reader gets stuck and draws that spot instead. The result is one self-contained HTML file (it opens anywhere, also on a phone, with no external requests) or a PNG sized for a messenger. A renderer opens every page in a headless browser and refuses overlapping labels, text that spills out of a figure, squashed screenshots and labels too small to read. The reader can pick decisions and leave comments on the page, and the session that made it receives them.
+
+## What it draws
+
+| | |
+|---|---|
+| <img src="docs/images/demo-flow.jpg" alt="Image: 94% of reads never reach the database, with three numbers and a flow from app to API to Redis and Postgres" width="420"> | <img src="docs/images/demo-line.jpg" alt="Image: p95 latency fell from 820 ms to 310 ms, a line chart over four releases with the cache release marked" width="420"> |
+| **Structure and flow.** Boxes and arrows on a grid, with the numbers that matter next to them. | **Trends.** A line over releases, with the event that moved it marked on the axis. |
+| <img src="docs/images/demo-scope.jpg" alt="Image: two changes landed outside the request, three columns for what was asked, what changed outside it, and what it reaches" width="420"> | <img src="docs/images/demo-seq.jpg" alt="Image: checkout retries the payment once, a sequence diagram between app, checkout and payments" width="420"> |
+| **Scope check.** What you asked for, what changed outside it, and what it reaches, each tagged by how it was confirmed. | **Sequences.** Calls between services in order, with the changed call highlighted. |
+
+These are images the skill rendered from short page sources written in Korean. The page text follows the language you talk in; the kit's own labels (legends, tags, decision buttons) are Korean for now, see [FAQ](#faq).
+
+Building blocks the agent picks from:
+
+| Need | What show uses |
+|---|---|
+| Structure, data flow, state | `<ve-flow>` boxes and arrows, step playback, hand-drawn SVG |
+| Numbers | `<ve-bars>`, `<ve-waffle>`, `<ve-stack>`, `<ve-line>`, `<ve-shift>` (before to after), Vega-Lite specs drawn from a data file |
+| Order and time | `<ve-seq>` sequence diagrams, `<ve-timeline>` |
+| Comparison and choice | `<ve-matrix>`, `<ve-quad>` (2x2), screenshot pairs with slider and difference view |
+| Change review | `<ve-scope>` (asked, outside, reach), rendered `git diff`, `<ve-tree>` |
+| Screens | real screenshots with numbered marks, a canvas of live screens joined at the buttons that lead on |
+| Reports | counted verdicts, decisions (`<ve-ask>`), comprehension checks (`<ve-check>`), phone layout, A4 print and PDF |
 
 ## Install
 
-Claude Code:
+### Claude Code
 
 ```
 /plugin marketplace add kimjisub/show
 /plugin install show@show
 ```
 
-It is also listed in [agent-kit](https://github.com/kimjisub/agent-kit) as `show@jisub`, which points here.
+It runs as `/show:show`, and the agent also picks it up on its own when an answer needs a picture. The plugin adds a `UserPromptSubmit` hook that brings replies left on your pages into the next turn. Already using [agent-kit](https://github.com/kimjisub/agent-kit)? `show@jisub` points to this repository.
 
-Other agents (Hermes, Codex, Gemini CLI) take the skill folder alone: copy `skills/show/` into the agent's skills folder, or run `npx skills add kimjisub/show`. With [skillshare](https://github.com/runkids/skillshare): `skillshare install kimjisub/show/skills/show`.
+### Codex, Gemini CLI, Cursor, Hermes and other agents
 
-Installed as a plugin it runs as `/show:show`. Copied to `~/.claude/skills/show`, it runs as `/show`.
+show is a plain `SKILL.md` folder with Node scripts. Install it with the [skills CLI](https://github.com/vercel-labs/skills):
 
----
+```bash
+npx skills add kimjisub/show
+```
 
-AI 가 한 일과 낸 결과, 그 의도를 글만으로는 이해하기 어려울 때 쓰는 스킬입니다. 읽는 사람이 어디서 막히는지 먼저 찾고, 그 자리를 푸는 HTML 한 장을 만듭니다. 형식은 정해 두지 않습니다. 직접 그린 구조도와 흐름도, 단계 재생, 값을 바꿔 보는 그림, 막대와 와플, 추세선, 재료 파일을 그대로 그리는 Vega-Lite 차트(산점도, 분포, 히트맵, 작은 그림 여럿), 전후 값, 타임라인, 나무, 행렬, 2x2, 순서도, 실제로 띄워 찍은 화면, 같은 범위로 뽑은 도면, 바뀐 코드의 diff 가운데 맞는 것을 고르고, 맞는 것이 없으면 페이지 안에 직접 만듭니다. 그림이 받을 숫자, 화살표, 버전이 문장에 남아 있으면 렌더러가 그 자리를 짚습니다. 받는 사람은 문장을 골라 의견을 달고 결정을 골라 답을 묶어 회신합니다. 남에게 건네는 보고라면 판정을 셉니다. 휴대폰에서 읽히고 브라우저 인쇄로 A4 PDF 가 나옵니다. 메신저에서 바로 읽을 사람에게는 같은 페이지를 글자를 키워 PNG 한 장(`kit/render.mjs <원본> --png`)으로 건넵니다. 한글 글꼴을 페이지에 넣어 찍으므로 한글 글꼴이 없는 서버에서도 □ 로 깨지지 않습니다.
+Or copy `skills/show/` into your agent's skills folder. With [skillshare](https://github.com/runkids/skillshare): `skillshare install kimjisub/show/skills/show`.
 
-## 설치
+### First run
 
-Claude Code 에서는 `/plugin marketplace add kimjisub/show` 다음에 `/plugin install show@show` 입니다. [agent-kit](https://github.com/kimjisub/agent-kit) 마켓플레이스의 `show@jisub` 도 이 저장소를 가리킵니다. 다른 에이전트는 `skills/show/` 폴더를 그 에이전트의 스킬 폴더에 복사하거나 `npx skills add kimjisub/show` 로 넣습니다.
+```bash
+node <skill folder>/scripts/show.mjs setup            # once per machine: ~/.show, Playwright, local server
+node <skill folder>/scripts/show.mjs setup --service  # also keep the server running across reboots
+```
 
-## 쓰려면
-
-| 필요한 것 | 쓰는 곳 |
+| Needs | Used for |
 |---|---|
-| Node.js 18 이상 | 페이지 렌더(`kit/render.mjs`)와 공용 공간 서버(`scripts/show.mjs`). 설치할 패키지는 없습니다 |
-| Playwright | 렌더 뒤 화면 검사, 화면 촬영(`scripts/shot.mjs`), PNG 출구(`kit/png.mjs`), 만든 장치를 눌러 보는 확인. 보고서 작업 폴더에서 `npm i -D playwright` 를 한 번 합니다. Playwright 브라우저를 받지 않으면 설치된 Chrome 으로 띄웁니다 |
-| Python 3 | diff 그리기(`scripts/diff-html.py`) |
-| Pillow | 긴 화면 이어 붙이기, 브라우저 밖 이미지에 표시 그리기 |
-| Chrome | 인쇄 확인(`scripts/check_print.sh`). `pdftoppm` 이 있으면 쪽마다 PNG 도 뽑습니다 |
+| Node.js 18+ | rendering (`kit/render.mjs`) and the local server (`scripts/show.mjs`). No npm packages to install |
+| Playwright | the visual check after each render, screenshots, PNG output. `setup` installs it once into `~/.show`; it falls back to an installed Chrome |
+| Python 3, Pillow | drawing diffs, stitching long screenshots |
+| Chrome | print check. With `pdftoppm` it also exports each page as PNG |
 
-Playwright 대신 다른 브라우저 자동화 도구를 써도 됩니다. 페이지에서 JS 를 실행할 수 있으면 `scripts/mark.js` 를 넣어 같은 표시를 그립니다.
+## How it works
 
-## 공용 공간과 답 받기
+1. **Find the bottleneck.** The agent names what the reader cannot picture from text: a size, an order, a structure, a change. Text that already reads well stays text.
+2. **Gather real material.** Screenshots are taken from the running app, diffs come from `git diff`, numbers from real queries. Anything made up to illustrate is labeled as a mock.
+3. **Write a page source.** A short `*.src.html` with kit tags such as `<ve-flow>` or `<ve-line>`. The renderer computes coordinates, so the agent writes values, not pixels.
+4. **Render and check.** `kit/render.mjs` inlines CSS, fonts, scripts and images into one file, opens it at phone and desktop widths, and fails on overlapping labels, overflow, squashed images and tiny text. `--png` makes a 1400x1050 image, `--pdf` an A4 PDF.
+5. **Hand it over.** `show.mjs publish` puts the page in a local shared space served at `127.0.0.1:4580/p/<id>/`. The reader picks decisions and comments; `show.mjs wait <id>` returns them to the session.
 
-여러 세션이 만든 페이지는 그 기기의 공용 공간(`~/.show`) 하나에 모이고, 로컬 서버 하나(`127.0.0.1:4580`)가 `/p/<id>/` 경로로 서빙합니다. 다른 기기에서 열려면 그 서버를 각 환경의 방식으로 내보내고 `scripts/show.mjs config public <주소>` 로 알려 둡니다. 받는 사람이 페이지에서 결정을 골라 보내면 서버가 그 페이지 폴더에 파일로 남기고, 페이지를 올린 세션이 `scripts/show.mjs wait` 로 기다리다 곧바로 받아 일을 이어 갑니다.
+The server binds to 127.0.0.1 only. How you expose it to other devices (a VPN, a reverse proxy) is up to you; tell show the address with `show.mjs config public <url>`.
 
-## 라이선스
+## What's inside
 
-MIT. `skills/show/kit/` 의 kit(CSS, 스크립트, 렌더러, 화면 검사)과 그림 원칙, 스타일 가이드, 페이지 레시피는 [visual-explainer](https://github.com/nicobailon/visual-explainer) v0.14.0(MIT, Copyright (c) 2025 Nico Bailon)에서 가져와 고쳤습니다. 원 고지는 `skills/show/kit/LICENSE` 에 있습니다. PNG 출구에 넣는 글꼴 ShowKo 는 [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9 의 500, 700 굵기를 줄이고 이름을 바꾼 것이고 SIL OFL 1.1 을 따릅니다(`skills/show/kit/fonts/OFL.txt`). 차트를 그리는 [Vega](https://github.com/vega/vega) 6.4 와 [Vega-Lite](https://github.com/vega/vega-lite) 6.5 는 의존성과 함께 `skills/show/kit/vendor/vega.mjs` 한 파일로 묶었고 BSD-3-Clause 입니다(의존성은 ISC, Unlicense). 고지는 `skills/show/kit/vendor/VEGA-LICENSE` 에 있습니다.
+```
+.claude-plugin/        plugin.json and a single-plugin marketplace
+hooks/hooks.json       UserPromptSubmit hook: replies from pages reach the session
+skills/show/
+  SKILL.md             entry point: purpose, principles, procedure
+  steps/               document, build, draw, output
+  catalogs/            figure choice, data tags, page recipes, style, Vega-Lite
+  variants/            change reports, data, screens, drawings, screen canvas
+  assets/              page, report and image skeletons
+  kit/                 CSS, SVG defs, scripts, renderer, visual check, PNG and PDF output, bundled fonts
+  scripts/             shared-space server, screenshots, diff to HTML, marks, stitching
+docs/images/           README images
+```
+
+## FAQ
+
+**Why are the skill docs and page labels in Korean?**
+show is built and used daily in Korean. The instructions the agent reads, verdict words and the kit's labels are Korean. The content of a page follows the language of your conversation, so an English request gives an English page with a few Korean labels from the kit. English kit labels are on the roadmap.
+
+**Does it need Claude Code?**
+No. Any agent that reads a `SKILL.md` folder and can run Node works. The reply hook and the optional Stop hook (`show.mjs nudge install`) are Claude Code only.
+
+**Does a page call out to the internet?**
+No. CSS, fonts, scripts and images are inlined, so a page opens offline and stays the same. The one exception is the screen canvas, which loads React Flow from esm.sh inside its own frame.
+
+**Why not Mermaid?**
+The kit draws its own SVG so the renderer can measure every label and box and refuse a broken figure before anyone sees it.
+
+## Roadmap
+
+- English labels in the kit
+- A component catalog so pages are assembled from typed parts instead of hand-written HTML
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to render, check and version a change. Release notes are in [CHANGELOG.md](CHANGELOG.md).
+
+## Credits
+
+The kit, figure principles, style guide and page recipes started from [visual-explainer](https://github.com/nicobailon/visual-explainer) v0.14.0 by Nico Bailon (MIT) and were rewritten for this procedure; the original notice is in `skills/show/kit/LICENSE`. The PNG font ShowKo is a subset of [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9 under SIL OFL 1.1 (`skills/show/kit/fonts/OFL.txt`). Charts use [Vega](https://github.com/vega/vega) 6.4 and [Vega-Lite](https://github.com/vega/vega-lite) 6.5, bundled into `skills/show/kit/vendor/vega.mjs` under BSD-3-Clause (`skills/show/kit/vendor/VEGA-LICENSE`).
+
+## License
+
+[MIT](LICENSE)
