@@ -1,0 +1,6 @@
+# 사용자 말 원문과 사례 출처가 남는 intent 는 공개하지 않는다
+SKILL.intent.md
+intent.md
+node_modules/
+__pycache__/
+.DS_Store

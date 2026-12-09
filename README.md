@@ -4,15 +4,28 @@ AI output mostly arrives as text, and the reader has to redraw it in their head 
 
 Skill docs, verdict words and templates are in Korean.
 
+## Install
+
+Claude Code:
+
 ```
-/plugin install show --marketplace kimjisub/agent-kit
+/plugin marketplace add kimjisub/show
+/plugin install show@show
 ```
+
+It is also listed in [agent-kit](https://github.com/kimjisub/agent-kit) as `show@jisub`, which points here.
+
+Other agents (Hermes, Codex, Gemini CLI) take the skill folder alone: copy `skills/show/` into the agent's skills folder, or run `npx skills add kimjisub/show`. With [skillshare](https://github.com/runkids/skillshare): `skillshare install kimjisub/show/skills/show`.
 
 Installed as a plugin it runs as `/show:show`. Copied to `~/.claude/skills/show`, it runs as `/show`.
 
 ---
 
 AI 가 한 일과 낸 결과, 그 의도를 글만으로는 이해하기 어려울 때 쓰는 스킬입니다. 읽는 사람이 어디서 막히는지 먼저 찾고, 그 자리를 푸는 HTML 한 장을 만듭니다. 형식은 정해 두지 않습니다. 직접 그린 구조도와 흐름도, 단계 재생, 값을 바꿔 보는 그림, 막대와 와플, 추세선, 재료 파일을 그대로 그리는 Vega-Lite 차트(산점도, 분포, 히트맵, 작은 그림 여럿), 전후 값, 타임라인, 나무, 행렬, 2x2, 순서도, 실제로 띄워 찍은 화면, 같은 범위로 뽑은 도면, 바뀐 코드의 diff 가운데 맞는 것을 고르고, 맞는 것이 없으면 페이지 안에 직접 만듭니다. 그림이 받을 숫자, 화살표, 버전이 문장에 남아 있으면 렌더러가 그 자리를 짚습니다. 받는 사람은 문장을 골라 의견을 달고 결정을 골라 답을 묶어 회신합니다. 남에게 건네는 보고라면 판정을 셉니다. 휴대폰에서 읽히고 브라우저 인쇄로 A4 PDF 가 나옵니다. 메신저에서 바로 읽을 사람에게는 같은 페이지를 글자를 키워 PNG 한 장(`kit/render.mjs <원본> --png`)으로 건넵니다. 한글 글꼴을 페이지에 넣어 찍으므로 한글 글꼴이 없는 서버에서도 □ 로 깨지지 않습니다.
+
+## 설치
+
+Claude Code 에서는 `/plugin marketplace add kimjisub/show` 다음에 `/plugin install show@show` 입니다. [agent-kit](https://github.com/kimjisub/agent-kit) 마켓플레이스의 `show@jisub` 도 이 저장소를 가리킵니다. 다른 에이전트는 `skills/show/` 폴더를 그 에이전트의 스킬 폴더에 복사하거나 `npx skills add kimjisub/show` 로 넣습니다.
 
 ## 쓰려면
 
