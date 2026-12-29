@@ -6,31 +6,27 @@
 //
 // show 스킬이 visual-explainer v0.14.0(5f37886, MIT, kit/LICENSE)의 kit/render.mjs 를 가져와 고친 것이다. 고친 곳:
 //   바깥 글꼴 요청(Google Fonts)을 없애고 글꼴은 show.css 의 한글 글꼴로 둔다. 레지스터에 ledger 를 더했다. 모양은 레지스터와 상관없이 show.css 의 표준 문서 하나다.
-//   show.css 를 늘 넣고, .pair[data-compare] 가 있으면 compare.js, main 의 h2 가 둘 이상이면 report-nav.js 를 넣는다.
+//   show.css 를 늘 넣고, main 의 h2 가 둘 이상이면 report-nav.js 를 넣는다. 페이지는 읽는 문서다. 답을 받거나 조작하는 부품은 없다.
 //   상대 경로 이미지를 data URI 로 넣어 결과가 파일 하나로 닫히게 했다. plan 페이지 갈래는 뺐다. lang 기본값은 ko.
 //   인쇄용으로 <title> 을 둘째 쪽부터의 쪽 머리(@page @top-left)로 넣고, 글이 곧 주소인 바깥 링크에 .bare 를 단다(show.css 가 그 밖의 링크 뒤에 주소를 적는다).
-//   이미지 페이지(<html data-image>)는 image.css 와 글꼴 ShowKo(kit/fonts)를 넣고, 목차와 겹쳐 보기 스크립트는 넣지 않는다. --png 면 png.mjs 로 한 장을 찍는다.
+//   이미지 페이지(<html data-image>)는 image.css 와 글꼴 ShowKo(kit/fonts)를 넣고, 목차 스크립트는 넣지 않는다. --png 면 png.mjs 로 한 장을 찍는다.
 //   --pdf 면 페이지에 PDF 링크를 달고 pdf.mjs 로 A4 PDF 를 페이지 옆에 쓴다(publish 가 함께 올린다).
 //   <figure> 안의 <script type="application/vnd.vegalite+json"> 을 vega.mjs 로 SVG 로 그려 넣고, 그 페이지에 vega.css 를 넣는다.
-//   <ve-canvas> 는 페이지 옆의 화면 캔버스 폴더를 iframe 으로 연다(canvas-embed.mjs). 그 폴더는 publish 가 함께 올린다.
 import { lstatSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { addClass, decode, esc, find, hasClass, inner, kids, parseHtml, rawText, serialize, textOf, words } from "./html.mjs";
 import { expandFlow } from "./flow.mjs";
-import { expandAsk, expandCheck } from "./ask.mjs";
 import { embedMaps } from "./map-embed.mjs";
 import { TAGS as KIT_TAGS } from "./tags.mjs";
 import { FORMS } from "./forms.mjs";
-import { expandCanvas } from "./canvas-embed.mjs";
 import { lookAtProse } from "./prose.mjs";
 import { PeleError, render as drawMermaid } from "./vendor/pele.mjs";
 import { drawCharts, VEGA_TYPE } from "./vega.mjs";
 import { fontFaceCss, IMAGE_MIN_TEXT, PNG_SCALE, PNG_WIDTH } from "./png.mjs";
 // show: kit 의 태그(막대, 와플, 쌓기)에 show 의 태그(forms.mjs)를 더한다
 const TAGS = { ...KIT_TAGS, ...FORMS };
-const CANVAS = "ve-canvas";
 const hasPlan = () => false;
 const renderPlanForHost = () => null;
 
@@ -45,7 +41,7 @@ let KIT_CLASSES = null;
 function kitClasses() {
   if (KIT_CLASSES) return KIT_CLASSES;
   KIT_CLASSES = new Set();
-  for (const f of ["kit.css", "show.css", "image.css", "forms.css", "ask.css", "vega.css", "mermaid.css"]) {
+  for (const f of ["kit.css", "show.css", "image.css", "forms.css", "vega.css", "mermaid.css"]) {
     try { for (const c of cssClasses(readFileSync(join(here, f), "utf8"))) KIT_CLASSES.add(c); } catch { /* 없는 파일은 건너뛴다 */ }
   }
   return KIT_CLASSES;
@@ -79,26 +75,28 @@ const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 export const reportLine = (r) => `Page: ${r.inlined ? `${plural(r.inlined, "image")} inlined · ` : ""}${plural(r.figures, "figure")}${r.uncaptioned ? ` (${r.uncaptioned} without a caption)` : ""}${r.dataTags ? ` · ${plural(r.dataTags, "data tag")}` : ""}${r.flows ? ` · ${plural(r.flows, "flow")}` : ""} · ${plural(r.proseWords, "prose word")} outside figures`;
 
 /**
- * Inlines the kit at its marker and expands the data tags, <ve-flow>, and <ve-ask>. A page with none returns unchanged, with `kit: false`.
- * `sendBack` marks a page Pi opens in Glimpse, so the reader's reply goes to the agent instead of being copied.
+ * Inlines the kit at its marker and expands the data tags and <ve-flow>. A page with none returns unchanged, with `kit: false`.
  */
-export function renderPage(source, { sendBack = false, base = process.cwd() } = {}) {
+export function renderPage(source, { base = process.cwd() } = {}) {
   const errors = [], warnings = [];
   const doc = parseHtml(source);
   const links = find(doc, (n) => n.name === "link" && "data-ve-kit" in n.attrs);
   const lineOf0 = (pos) => source.slice(0, pos).split("\n").length;
   // a project map is written once in the shared space and pulled in here, so its boxes expand with the page's own tags
   embedMaps(doc, { errors, where: (n) => `line ${lineOf0(n.pos)} <ve-map>` });
-  const tags = find(doc, (n) => Object.hasOwn(TAGS, n.name) || n.name === "ve-flow" || n.name === "ve-ask" || n.name === "ve-check" || n.name === CANVAS);
-  const isAsk = (t) => t.name === "ve-ask" || t.name === "ve-check";
-  const asks = tags.filter(isAsk), charts = tags.filter((t) => !isAsk(t));
+  const isTag = (n) => Object.hasOwn(TAGS, n.name) || n.name === "ve-flow";
+  const charts = find(doc, isTag);
+  // a <ve-…> tag no renderer expands would reach the page as bare text
+  const inTag = new Set(charts.flatMap((t) => find(t, () => true)));
+  const unknown = find(doc, (n) => n.name.startsWith("ve-") && !isTag(n) && !inTag.has(n));
   // Mermaid is drawn on kit pages only; a deck or another page without the kit keeps its <pre> as written
   const mermaids = links.length ? find(doc, (n) => n.name === "pre" && hasClass(n, "mermaid")) : [];
   const vegas = links.length ? find(doc, (n) => n.name === "script" && (n.attrs.type ?? "").trim().toLowerCase() === VEGA_TYPE) : [];
-  if (!links.length && !tags.length && !mermaids.length) return { html: source, kit: false, errors, warnings, report: count(doc, charts) };
+  if (!links.length && !charts.length && !unknown.length && !mermaids.length) return { html: source, kit: false, errors, warnings, report: count(doc, charts) };
   const lineOf = (pos) => source.slice(0, pos).split("\n").length;
   const where = (n) => `line ${lineOf(n.pos)} <${n.name}${n.attrs.id ? `#${n.attrs.id}` : ""}>`;
-  if (!links.length) errors.push(`${where(tags[0])}: tags need the kit; add <link rel="stylesheet" href="kit.css" data-ve-kit> to <head>`);
+  if (!links.length) errors.push(`${where(charts[0] ?? unknown[0] ?? mermaids[0])}: tags need the kit; add <link rel="stylesheet" href="kit.css" data-ve-kit> to <head>`);
+  for (const n of unknown) errors.push(`${where(n)}: the kit has no such tag; see catalogs/kit.md`);
   if (links.length > 1) errors.push(`${links.length} <link data-ve-kit> elements; keep one in <head>`);
   const register = find(doc, (n) => n.name === "html")[0]?.attrs["data-register"] || "ledger";
   if (!FONTS[register]) errors.push(`data-register="${register}" is not a register; use ${Object.keys(FONTS).join(", ")}`);
@@ -110,27 +108,17 @@ export function renderPage(source, { sendBack = false, base = process.cwd() } = 
   if (image && !Object.hasOwn(IMAGE, imageAttr)) errors.push(`data-image="${imageAttr}" is not a size; use data-image (3-6 items), data-image="mid" (7-12), or data-image="dense" (13 or more)`);
   const body = find(doc, (n) => n.name === "body")[0];
   if (!body) errors.push("the page has no <body>");
-  // a box or arrow keeps the data-ref and data-s it was written with, so it lights with its terms and its steps
+  // a box or arrow keeps the data-node a map calls it by, and the mark a report gave it
   const ref = (k) => {
-    if ("claim" in k.attrs) errors.push(`${where(k)}: claim= belongs to plan pages; link a part to its terms with data-ref`);
-    return ["data-ref", "data-s", "data-node", "data-mark"].filter((a) => k.attrs[a] !== undefined).map((a) => ` ${a}="${esc(k.attrs[a])}"`).join("");
+    return ["data-node", "data-mark"].filter((a) => k.attrs[a] !== undefined).map((a) => ` ${a}="${esc(k.attrs[a])}"`).join("");
   };
   for (const n of find(doc, (x) => "data-if" in x.attrs)) errors.push(`${where(n)}: data-if belongs to plan pages`);
-  // the reader's reply is collected inside <main>, so an ask anywhere else would be answered and never reach the agent
-  if (asks.length) {
-    const main = find(doc, (n) => n.name === "main")[0];
-    const inMain = new Set(main ? find(main, isAsk) : []);
-    for (const a of asks) if (!inMain.has(a)) errors.push(`${where(a)}: <${a.name}> must be inside <main>, where the reader's reply is collected`);
-    if (image) errors.push(`${where(asks[0])}: a picture cannot take a reply back; send this page as a link (drop data-image), or write the decision or the question as a line under the picture`);
-  }
-  const ids = new Map();
-  if (image) for (const t of charts.filter((c) => c.name === CANVAS)) errors.push(`${where(t)}: a picture cannot hold a live canvas; send this page as a link, or link the canvas under the picture`);
   // 원본 <style> 이 kit 의 클래스 이름(.row, .grp, .tag ...)을 다시 쓰면 kit 규칙과 섞여 줄이 밀리거나 칸이 끊긴다. 화면 검사는 이것을 겹침으로 못 잡는다
   for (const st of find(doc, (n) => n.name === "style")) {
     const reused = [...cssClasses(rawText(st))].filter((c) => kitClasses().has(c));
     if (reused.length) warnings.push(`${where(st)}: your <style> reuses kit class name${reused.length > 1 ? "s" : ""} ${reused.map((c) => "." + c).join(", ")}; kit rules mix into them. Prefix your own classes (.my-${reused[0]}), or change kit parts only through their variables`);
   }
-  for (const t of charts) t.html = t.name === "ve-flow" ? expandFlow(t, { errors, warnings, where, ref, page: true }) : t.name === CANVAS ? expandCanvas(t, { errors, where, base }) : TAGS[t.name](t, { errors, warnings, where });
+  for (const t of charts) t.html = t.name === "ve-flow" ? expandFlow(t, { errors, warnings, where, ref, page: true }) : TAGS[t.name](t, { errors, warnings, where });
   // Mermaid becomes plain SVG here, so the page draws offline, follows the theme through CSS, and is checked like any drawing.
   // A phone gets its own layout when Pele can make one narrower. Neither layout shrinks below its natural width (the frame
   // scrolls instead), and Pele draws some labels smaller than its base size, so the base grows until the smallest is 12 px.
@@ -206,25 +194,19 @@ export function renderPage(source, { sendBack = false, base = process.cwd() } = 
     img.openRaw = img.openRaw.replace(/(\ssrc\s*=\s*)(["']?)[^"'\s>]+\2/i, `$1"data:${type};base64,${data.toString("base64")}"`);
     inlined++;
   }
-  // 결정은 이미지를 넣은 뒤에 펼친다. 선택지와 설명에 든 그림도 파일 안에 들어간다
-  const decides = asks.filter((t) => t.name === "ve-ask"), checks = asks.filter((t) => t.name === "ve-check");
-  for (const t of decides) t.html = expandAsk(t, { errors, warnings, where, ids, k: decides.indexOf(t) + 1, total: decides.length, page: true });
-  for (const t of checks) t.html = expandCheck(t, { errors, warnings, where, ids, k: checks.indexOf(t) + 1, total: checks.length });
   if (errors.length) return { html: source, kit: true, errors, warnings };
 
-  // a page with <ve-ask> also gets its styles and its part of the reply; a page with Mermaid gets the diagram colors
   // 인쇄: 둘째 쪽부터 쪽 머리에 문서 제목을 달고(쪽 번호는 show.css), 글이 곧 주소인 링크에는 주소를 다시 적지 않게 .bare 를 단다
   const title = textOf(find(doc, (n) => n.name === "title")[0] ?? { children: [] }).replace(/\s+/g, " ").trim();
   const running = title ? `@page { @top-left { content: "${title.replace(/["\\]/g, "\\$&").replace(/</g, "\\3C ")}"; font: 8pt -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #777; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }\n@page :first { @top-left { content: none; } }\n` : "";
   const bare = (u) => u.replace(/^https?:\/\//i, "").replace(/\/$/, "");
   for (const a of find(doc, (n) => n.name === "a" && /^https?:/i.test(n.attrs.href ?? ""))) if (!hasClass(a, "bare") && bare(textOf(a).trim()).includes(bare(a.attrs.href))) addClass(a, "bare");
   const forms = charts.some((t) => Object.hasOwn(FORMS, t.name));
-  const css = ["kit.css", ...(asks.length ? ["ask.css"] : []), ...(mermaids.length ? ["mermaid.css"] : []), ...(vegas.length ? ["vega.css"] : []), ...(forms ? ["forms.css"] : []), "show.css", ...(image ? ["image.css"] : [])].map((f) => readFileSync(join(here, f), "utf8")).join("") + running + (image ? fontFaceCss() : "");
-  const compares = find(doc, (n) => hasClass(n, "pair") && "data-compare" in n.attrs).length;
+  const css = ["kit.css", ...(mermaids.length ? ["mermaid.css"] : []), ...(vegas.length ? ["vega.css"] : []), ...(forms ? ["forms.css"] : []), "show.css", ...(image ? ["image.css"] : [])].map((f) => readFileSync(join(here, f), "utf8")).join("") + running + (image ? fontFaceCss() : "");
   const mainEl = find(doc, (n) => n.name === "main")[0];
   const sections = mainEl ? find(mainEl, (n) => n.name === "h2" && n.attrs["data-nav"] !== "skip").length : 0;
-  const js = ["reply.js", ...(asks.length ? ["ask.js"] : []), "kit.js", ...(compares && !image ? ["compare.js"] : []), ...(sections >= 2 && !image ? ["report-nav.js"] : [])].map((f) => readFileSync(join(here, f), "utf8")).join("\n").replace(/<\/script/gi, "<\\/script");
-  const script = `<script data-ve-kit${sendBack ? " data-send-back" : ""}>\n${js}</script>`;
+  const js = ["kit.js", ...(sections >= 2 && !image ? ["report-nav.js"] : [])].map((f) => readFileSync(join(here, f), "utf8")).join("\n").replace(/<\/script/gi, "<\\/script");
+  const script = `<script data-ve-kit>\n${js}</script>`;
   // without a charset, Firefox and Safari garble · and — (prepareRenderedHtml adds the viewport)
   const charset = find(doc, (n) => n.name === "meta" && ("charset" in n.attrs || /^content-type$/i.test(n.attrs["http-equiv"] ?? ""))).length ? "" : '<meta charset="utf-8">\n';
   links[0].html = `${charset}<style data-ve-kit>
@@ -275,10 +257,10 @@ export function readSourcePath(input, dir) {
  * The page step shared by the Pi tool and the MCP server. Returns null for an ordinary page. A plan source or a kit page
  * becomes the page, renamed from <name>.src.html, with the source kept beside it.
  */
-export function renderPageForHost(html, { root, filename, sendBack = false }) {
-  const plan = renderPlanForHost(html, { root, filename, sendBack });
+export function renderPageForHost(html, { root, filename }) {
+  const plan = renderPlanForHost(html, { root, filename });
   if (plan) return plan;
-  const r = renderPage(html, { sendBack });
+  const r = renderPage(html);
   if (!r.kit) return null;
   if (r.errors.length) throw new Error(`The page has ${r.errors.length} error(s); nothing was written:\n${r.errors.map((e) => `- ${e}`).join("\n")}`);
   const page = filename.replace(/\.src(\.html?)$/i, "$1");

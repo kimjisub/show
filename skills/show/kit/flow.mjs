@@ -1,8 +1,8 @@
 // <ve-flow>: boxes on a grid and arrows between them. The layout is computed here, so no coordinates are written by hand.
 // Plans and ordinary pages share it; ctx says how a part links to the rest of its page:
-//   ref(k)              attributes for a box or arrow (plans: claim refs; pages: data-ref and data-s as written)
+//   ref(k)              attributes a box or arrow keeps (data-node, data-mark)
 //   callout(k, x, y)    marks drawn over a box (plans: one numbered callout per claim)
-//   page                pages: an arrow with data-s also gets a replay token, and the drawing keeps its labels between 12 px and 1.3× as rendered
+//   page                the drawing keeps its labels between 12 px and 1.3× as rendered
 import { esc, hasClass, kids, textOf } from "./html.mjs";
 
 const W = 140, H = 64, GY = 56, PAD = 16;
@@ -27,7 +27,6 @@ export function expandFlow(n, { errors, warnings, where, ref, callout = () => ""
   if (!n.attrs.label) warnings.push(`${where(n)}: add label="…", one sentence a screen reader can read instead of the picture`);
   if (!boxes.size) { errors.push(`${where(n)}: needs at least one <ve-node>`); return ""; }
   const pairs = new Set(edges.map((e) => `${e.attrs.from}>${e.attrs.to}`));
-  const toks = [];
   const edgeSvg = edges.filter((e) => boxes.has(e.attrs.from) && boxes.has(e.attrs.to) && e.attrs.from !== e.attrs.to).map((e) => {
     const a = boxes.get(e.attrs.from), b = boxes.get(e.attrs.to);
     // two arrows between the same boxes run side by side instead of on top of each other
@@ -39,12 +38,9 @@ export function expandFlow(n, { errors, warnings, where, ref, callout = () => ""
     else if (ax === bx) { const y1 = by > ay ? a.y + H : a.y; d = `M${ax + off} ${y1}V${y2}`; mx = ax + off; my = (y1 + y2) / 2; vertical = true; }
     else { d = `M${x1} ${ay + off}H${bx + off}V${y2}`; mx = (x1 + bx) / 2; my = ay + off; } // out of the side, then into the top or bottom
     const r = ref(e);
-    // an arrow that appears at a step draws in; one drawn from the start (step 0) just lights
-    const draw = page && e.attrs["data-s"] && !/^\s*0\b/.test(e.attrs["data-s"]) ? ' pathLength="1"' : "";
-    if (page && e.attrs["data-s"]) toks.push(`<circle class="ve-tok" data-s="${esc(e.attrs["data-s"])}" r="5" style="offset-path: path('${d}')"/>`);
     if (page && e.attrs.label && !vertical && e.attrs.label.length * CH > Math.abs(bx - ax) - W - 8) warnings.push(`${where(e)}: label="${e.attrs.label}" is wider than the gap between its boxes; shorten it`);
     const label = e.attrs.label ? `<text class="ve-el${vertical ? " r" : ""}"${r} x="${vertical ? mx + 8 : mx}" y="${vertical ? my + 5 : off > 0 ? my + 17 : my - 9}">${esc(e.attrs.label)}</text>` : "";
-    return `<g${ifAttrs(e)}><path class="${flags(e, "ve-e")}"${r}${draw} d="${d}"/>${label}${"gone" in e.attrs ? `<text class="ve-x" x="${mx}" y="${my}">✕</text>` : ""}</g>`;
+    return `<g${ifAttrs(e)}><path class="${flags(e, "ve-e")}"${r} d="${d}"/>${label}${"gone" in e.attrs ? `<text class="ve-x" x="${mx}" y="${my}">✕</text>` : ""}</g>`;
   });
   const nodeSvg = [], callouts = [];
   for (const { k, x, y } of boxes.values()) {
@@ -59,8 +55,7 @@ export function expandFlow(n, { errors, warnings, where, ref, callout = () => ""
     callouts.push(callout(k, x, y));
   }
   const width = Math.max(...[...boxes.values()].map((b) => b.x)) + W + PAD, height = Math.max(...[...boxes.values()].map((b) => b.y)) + H + PAD;
-  // tokens sit between the arrows and the boxes, so a token enters a box and leaves from the far side
   // on a page, 14-unit labels stay at 12 px or more on narrow screens, and a small drawing does not grow past 1.3×
   const size = page ? ` ve-flow" style="--min: ${Math.ceil((width * 12) / 14)}px; --max: ${Math.round(width * 1.3)}px` : "";
-  return `<div class="frame"><svg class="ve-svg${size}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(n.attrs.label || "")}">${edgeSvg.join("")}${toks.join("")}${nodeSvg.join("")}${callouts.join("")}</svg></div>`;
+  return `<div class="frame"><svg class="ve-svg${size}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(n.attrs.label || "")}">${edgeSvg.join("")}${nodeSvg.join("")}${callouts.join("")}</svg></div>`;
 }

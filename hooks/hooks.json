@@ -1,10 +1,10 @@
 {
-  "description": "show 페이지에 늦게 온 답을, 그 페이지를 올린 저장소의 세션이 다음 발화에서 받는다",
+  "description": "세션 첫 발화에 그림을 PNG 로 건네는 법을 한 줄 싣는다",
   "hooks": {
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/show/scripts/show.mjs\" inbox --hook", "timeout": 5 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/show/scripts/show.mjs\" note --hook", "timeout": 5 }
         ]
       }
     ]

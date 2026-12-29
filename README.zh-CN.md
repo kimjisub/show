@@ -1,6 +1,6 @@
 <div align="center">
   <h1>show</h1>
-  <p>把需要在脑中重新画一遍才能看懂的回答,变成一页 HTML 或一张 PNG 的 Agent 技能。可以画结构图、图表、前后对比、真实截图和 diff。</p>
+  <p>把需要在脑中重新画一遍才能看懂的回答,变成图片的 Agent 技能。可以画结构图、图表、前后对比、真实截图和 diff。</p>
   <p><a href="README.md">English</a> | <a href="README.ko.md">한국어</a> | <a href="README.ja.md">日本語</a> | <b>简体中文</b></p>
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
@@ -24,7 +24,7 @@
 
 Agent 的输出是文字。当答案是结构、流程、一组数字或前后对比时,读的人只能一行行读,在脑中把图重新拼出来。Agent 改画 ASCII 方框的话,终端一窄或者标签不是英文,线就会折断、格子就会错位。
 
-show 找到读者卡住的地方,替他把那里画出来。结果是一个自包含的 HTML 文件(在哪都能打开,手机上也能读,不发任何外部请求),或者一张适合即时通讯的 PNG。渲染器会用无头浏览器打开每一页,拦下标签重叠、文字溢出图外、被压扁的截图和小到看不清的文字。收到的人可以在页面上选择决定、留下评论,生成这页的会话会收到这些回复。
+show 找到读者卡住的地方,替他把那里画出来。结果是一张在对话里直接能看的 PNG。如果是要保存或转交的文档,同一份源码也能渲染成一个自包含的 HTML 文件(在哪都能打开,手机上也能读,不发任何外部请求)或 A4 PDF。渲染器会用无头浏览器打开每一页,拦下标签重叠、文字溢出图外、被压扁的截图和小到看不清的文字。需要决定的事项会带编号和推荐画进图里,收到的人直接在对话里回答。
 
 ## 能画什么
 
@@ -35,7 +35,7 @@ show 找到读者卡住的地方,替他把那里画出来。结果是一个自�
 | <img src="docs/images/demo-scope.jpg" alt="图片: 需求之外有两处被改动。分为要求的、需求外改动的、影响所及的三栏" width="420"> | <img src="docs/images/demo-seq.jpg" alt="图片: 支付超时后会再试一次。应用、订单、支付之间的时序图" width="420"> |
 | **范围核对。** 把要求的、需求之外改动的、影响所及的分开,并标明各自是怎么确认的。 | **时序。** 按顺序画出服务之间的调用,并突出改动的那一次调用。 |
 
-这些都是技能用很短的韩语页面源码渲染出来的图片。页面正文跟随对话所用的语言,kit 自带的标签(图例、标记、决定按钮)目前是韩语,见 [FAQ](#faq)。
+这些都是技能用很短的韩语页面源码渲染出来的图片。页面正文跟随对话所用的语言,kit 自带的标签(图例、标记)目前是韩语,见 [FAQ](#faq)。
 
 Agent 会从这些部件里挑选:
 
@@ -44,10 +44,10 @@ Agent 会从这些部件里挑选:
 | 结构、数据流、状态 | `<ve-flow>` 方框和箭头、分步回放、手绘 SVG |
 | 数字 | `<ve-bars>`、`<ve-waffle>`、`<ve-stack>`、`<ve-line>`、`<ve-shift>`(从前到后)、直接读数据文件的 Vega-Lite |
 | 顺序与时间 | `<ve-seq>` 时序图、`<ve-timeline>` |
-| 比较与选择 | `<ve-matrix>`、`<ve-quad>`(2x2)、带滑块和差异视图的前后截图 |
+| 比较与选择 | `<ve-matrix>`、`<ve-quad>`(2x2)、并排的前后截图 |
 | 变更审阅 | `<ve-scope>`(要求、需求外、影响)、渲染后的 `git diff`、`<ve-tree>` |
-| 界面 | 带编号标注的真实截图、从"下一步"按钮连出箭头的界面画布 |
-| 报告 | 统计后的结论、决定(`<ve-ask>`)、理解检查(`<ve-check>`)、手机布局、A4 打印和 PDF |
+| 界面 | 带编号标注的真实截图 |
+| 报告 | 统计后的结论、带编号的决定、手机布局、A4 打印和 PDF |
 
 ## 安装
 
@@ -58,7 +58,7 @@ Agent 会从这些部件里挑选:
 /plugin install show@show
 ```
 
-用 `/show:show` 调用;回答需要图时,Agent 也会自己用它。插件附带一个 `UserPromptSubmit` 钩子,把页面上留下的回复带到下一轮对话。如果你在用 [agent-kit](https://github.com/kimjisub/agent-kit),`show@jisub` 也指向这个仓库。
+用 `/show:show` 调用;回答需要图时,Agent 也会自己用它。插件附带一个 `UserPromptSubmit` 钩子,告诉每个新会话怎样把图交给读者。如果你在用 [agent-kit](https://github.com/kimjisub/agent-kit),`show@jisub` 也指向这个仓库。
 
 ### Codex、Gemini CLI、Cursor、Hermes 等其他 Agent
 
@@ -93,7 +93,7 @@ node <技能目录>/scripts/show.mjs setup --service
 2. **收集真实材料。** 截图来自正在运行的应用,diff 来自 `git diff`,数字来自真实查询。为了说明而编的例子会标明是虚构示例。
 3. **写页面源码。** 用 `<ve-flow>`、`<ve-line>` 等 kit 标签写一个简短的 `*.src.html`。坐标由渲染器计算,Agent 只写数值,不写像素。
 4. **渲染并检查。** `kit/render.mjs` 把 CSS、字体、脚本和图片内联成一个文件,按手机和桌面宽度打开,把标签重叠、溢出、压扁的图片和过小的文字当作错误报出来。`--png` 生成 1400x1050 的图片,`--pdf` 生成 A4 PDF。
-5. **交付。** `show.mjs publish` 把页面放进本地共享空间,通过 `127.0.0.1:4580/p/<id>/` 提供访问。收到的人发回决定和评论后,`show.mjs wait <id>` 把它们交还给会话。
+5. **交付。** Agent 先自己打开 PNG 检查,再把它放进回答。`show.mjs publish` 还会把页面和 PNG 放进本地共享空间,通过 `127.0.0.1:4580/p/<id>/` 提供访问,供在其他设备上查看的人和需要保存的文档使用。
 
 服务器只绑定 127.0.0.1。怎样让其他设备访问(VPN、反向代理)由你的环境决定,定好的地址用 `show.mjs config public <url>` 告诉 show。
 
@@ -101,12 +101,12 @@ node <技能目录>/scripts/show.mjs setup --service
 
 ```
 .claude-plugin/        plugin.json 和单插件 marketplace
-hooks/hooks.json       UserPromptSubmit 钩子: 把页面上的回复送到会话
+hooks/hooks.json       UserPromptSubmit 钩子: 说明怎样交付图片
 skills/show/
   SKILL.md             入口: 目的、原则、流程
   steps/               文档、搭建、绘制、输出
   catalogs/            选图、数据标签、页面配方、样式、Vega-Lite
-  variants/            变更报告、数据、界面、图纸、界面画布
+  variants/            变更报告、数据、界面、图纸
   assets/              页面、报告、图片的骨架
   kit/                 CSS、SVG 定义、脚本、渲染器、画面检查、PNG 和 PDF 输出、内置字体
   scripts/             共享空间服务器、截图、diff 转 HTML、标注、拼接
@@ -119,10 +119,10 @@ docs/images/           README 图片
 show 是用韩语开发、每天用韩语使用的。Agent 读的说明、结论用词和 kit 的标签都是韩语。页面内容跟随对话语言,所以用中文提问会得到中文页面,只有少数 kit 标签保持韩语。kit 标签的英文支持在路线图中。
 
 **一定要用 Claude Code 吗?**
-不用。只要 Agent 能读 `SKILL.md` 文件夹并能运行 Node 就行。只有回复钩子和可选的 Stop 钩子(`show.mjs nudge install`)是 Claude Code 专用的。
+不用。只要 Agent 能读 `SKILL.md` 文件夹并能运行 Node 就行。只有提示钩子和可选的 Stop 钩子(`show.mjs nudge install`)是 Claude Code 专用的。
 
 **页面会访问互联网吗?**
-不会。CSS、字体、脚本和图片都内联在文件里,离线也能打开,内容不会变。唯一的例外是界面画布,它在自己的框架里从 esm.sh 加载 React Flow。
+不会。CSS、字体、脚本和图片都内联在文件里,离线也能打开,内容不会变。
 
 **为什么不用 Mermaid?**
 kit 自己画 SVG,渲染器才能逐个测量标签和方框,在任何人看到之前拦下画坏的图。

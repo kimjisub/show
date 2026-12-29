@@ -1,7 +1,7 @@
 /* show.css - show 스킬이 visual-explainer kit 위에 얹는 것. render.mjs 가 kit.css 뒤에 늘 넣는다.
    1. 한글 글꼴(바깥 요청 없이 기기에 있는 글꼴만)과 한국어 줄바꿈
    2. 표준 문서 - 어느 레지스터든 흰 바탕의 한 단 문서 하나로. 기기의 어두운 모드를 따르지 않는다
-   3. 우리 스크립트(compare.js, report-nav.js)가 쓰는 변수 이름을 kit 토큰에 잇는다
+   3. 우리 스크립트(report-nav.js)가 쓰는 변수 이름을 kit 토큰에 잇는다
    4. 보고와 증거 부품 - 항목 목록, 발견 카드, 판정 배지, 전후 짝, 근거 칸, 표, diff
    5. 좁은 화면과 A4 인쇄 */
 
@@ -45,7 +45,7 @@ h1, h2 { text-box: normal; }
 h3 { font-size: 1.0625rem; }
 .eyebrow { font: 500 var(--t-small) var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-dim); }
 .eyebrow::before { display: none; }
-.ve-label, .meta, summary, button, .chip, .fig-n, .ve-cap li::before { font-family: var(--font-body); }
+.ve-label, .meta, summary, button, .chip, .fig-n { font-family: var(--font-body); }
 .ve-label { font-size: var(--t-small); }
 .caps { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .lead { font-size: var(--t-lead); line-height: 1.7; color: var(--text); }
@@ -77,15 +77,10 @@ figcaption { font-size: .9375rem; }
 .ve-e.is-hot { stroke-width: 2.25; filter: none; }
 .ve-bnd { stroke: var(--border-bright); }
 .ve-bnd-t, .ve-n .ve-kind { font-family: var(--font-body); letter-spacing: 0; text-transform: none; }
-.ve-dots .hit { filter: none; }
 /* 표: 바깥 테두리 없이 머리 밑 선과 줄 선만 */
 .ve-table { border: 0; border-radius: 0; }
 .ve-table thead th { background: none; font: 600 var(--t-small)/1.4 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-dim); border-bottom: 1px solid var(--border-bright); }
 .ve-table th, .ve-table td { padding: var(--s-2) var(--s-3); }
-/* 등장 움직임 없이 처음부터 다 보인다 */
-.js-motion main > * { transition: none; }
-.js-motion main > :not(.in) { opacity: 1; transform: none; }
-.js-motion main > :not(.in) .ve-bars rect { transform: none; }
 
 /* 3. 우리 스크립트의 변수 이름 */
 :root {
@@ -143,12 +138,11 @@ h3 .n { color: var(--text-dim); margin-right: var(--s-2); font-variant-numeric: 
 .grp .row + .row { margin-top: var(--s-1); }
 .grp .row .code { width: 44px; flex: none; }
 
-/* 발견 카드. 머리(판정 + 제목), 사진, 캡션, 본문, 결정 순서로 한 장에 담는다 */
+/* 발견 카드. 머리(판정 + 제목), 사진, 캡션, 본문 순서로 한 장에 담는다 */
 .finding { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
 .finding + .finding { margin-top: var(--s-5); }
 .finding > header { padding: var(--s-4) var(--s-5) var(--s-3); display: flex; gap: var(--s-3); align-items: baseline; }
 .finding .body { padding: var(--s-4) var(--s-5) var(--s-5); }
-.finding fieldset.ask { margin: 0 var(--s-5) var(--s-5); }
 .sev { flex: none; font-size: var(--t-label); font-weight: 600; padding: 1px 7px; border-radius: var(--r-1); }
 .sev.s1 { background: var(--red-bg); color: var(--risk); }
 .sev.s2 { background: var(--amber-bg); color: var(--warn); }
@@ -216,7 +210,6 @@ figure .lab.a { background: color-mix(in srgb, var(--accent) 9%, var(--surface))
   .grp .gh { width: auto; }
   .finding > header { padding: var(--s-3) var(--s-3) var(--s-2); flex-wrap: wrap; gap: var(--s-1) var(--s-2); }
   .finding .body { padding: var(--s-3) var(--s-3) var(--s-4); }
-  .finding fieldset.ask { margin: 0 var(--s-3) var(--s-4); }
   figure .lab, .finding figure figcaption, .pair figure figcaption { padding-left: var(--s-3); padding-right: var(--s-3); }
   .tall { max-height: 70vh; }
   .finding dl { grid-template-columns: 1fr; gap: 2px; }
@@ -226,17 +219,12 @@ figure .lab.a { background: color-mix(in srgb, var(--accent) 9%, var(--surface))
   .stats { grid-template-columns: 1fr 1fr; }
 }
 
-/* A4 인쇄. 화면의 표준 문서를 종이로 옮긴다. 조작 장치는 빼고 처음 상태(단계 재생은 마지막 단계)를 남기고, 접힌 것은 편다.
+/* A4 인쇄. 화면의 표준 문서를 종이로 옮긴다. 접힌 것은 편다.
    쪽 번호는 여기서, 둘째 쪽부터의 쪽 머리(문서 제목)는 render.mjs 가 <title> 로 단다 */
 @page {
   size: A4; margin: 20mm;
   @bottom-right { content: counter(page) " / " counter(pages); font: 8pt -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #777; }
 }
-/* 문서에 끼운 화면 캔버스(<ve-canvas>). 캔버스 안에서 휠과 끌기가 돌아야 하니 프레임은 넉넉한 높이로 둔다 */
-.ve-canvas { display: grid; gap: var(--s-2, 8px); }
-.ve-canvas iframe { width: 100%; height: var(--ve-canvas-h, 680px); border: 1px solid var(--border); border-radius: var(--r-2); background: #fafafa; }
-.ve-canvas-open { margin: 0; font-size: .875rem; }
-@media (max-width: 700px) { .ve-canvas iframe { height: min(var(--ve-canvas-h, 680px), 70vh); } }
 
 @media print {
   .show-pdf { display: none !important; }
@@ -249,7 +237,7 @@ figure .lab.a { background: color-mix(in srgb, var(--accent) 9%, var(--surface))
   h1, h2, h3, .eyebrow, .sec-head, section > .ve-label, .finding > header, summary { break-after: avoid; }
   .sec-head, main > header { break-inside: avoid; }
   p, li, dd { orphans: 2; widows: 2; }
-  figure, .stat, .item, .grp, fieldset.ask, .finding dl > *, tr, .evidence { break-inside: avoid; }
+  figure, .stat, .item, .grp, .finding dl > *, tr, .evidence { break-inside: avoid; }
   /* 쪽을 넘을 수 있는 것은 줄 단위로 갈리고, 갈린 조각마다 테두리를 닫는다 */
   .finding, .df, .items, figure:has(> .tw, > .ve-table, > .df) { break-inside: auto; }
   .finding, .df, .items { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -263,15 +251,11 @@ figure .lab.a { background: color-mix(in srgb, var(--accent) 9%, var(--surface))
   thead { display: table-header-group; }
   /* 종이에서는 열 수 없으니 접힌 것을 편다. 빼려면 .no-print */
   details::details-content { content-visibility: visible; }
-  /* 종이에서는 캔버스를 움직일 수 없어 프레임을 빼고 여는 주소만 남긴다 */
-  .ve-canvas iframe { display: none; }
   details > summary { list-style: none; font-weight: 600; }
   details > summary::-webkit-details-marker { display: none; }
   /* 바깥 주소는 글 뒤에 적는다. 글이 곧 주소인 링크는 render.mjs 가 .bare 를 단다 */
   a[href^="http"]:not(.bare)::after { content: " (" attr(href) ")"; font-size: .85em; color: var(--text-dim); overflow-wrap: anywhere; }
-  .ve-ref { text-decoration: none; }
-  ::highlight(ve-note) { background-color: transparent; }
-  .ve-player, button, .no-print { display: none !important; }
+  button, .no-print { display: none !important; }
 }
 
 /* 확인 범위와 변화 꼬리표. 상태(ok warn risk)가 색을 쓰므로 이 둘은 색을 쓰지 않는다. 확인 범위는 테두리 모양, 변화는 기호로 말한다 */

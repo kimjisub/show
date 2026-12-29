@@ -5,7 +5,7 @@ Thanks for helping. show is used daily, so changes are judged by whether they ma
 ## Ground rules
 
 - Skill docs (`SKILL.md`, `steps/`, `catalogs/`, `variants/`) are in Korean. Issues and pull requests in English are fine.
-- Pages never call out to the network. CSS, fonts, scripts and images are inlined by the renderer. The screen canvas is the only exception.
+- Pages never call out to the network. CSS, fonts, scripts and images are inlined by the renderer.
 - The kit draws its own SVG. If a figure is missing, add a tag or a recipe rather than a runtime library.
 - Do not commit personal data, real customer names or internal URLs in examples. Use roles and example values.
 

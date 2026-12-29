@@ -44,8 +44,7 @@
 
     <article class="finding" id="f2-1">
       <header><span class="sev s1">심각</span><h3><span class="n">2-1</span>{{항목 제목 - 사실을 말하는 문장}} <span class="rc">R-1</span></h3></header>
-      <!-- 두 그림이 같은 범위, 같은 크기로 찍혔으면 data-compare 를 단다. 나란히, 슬라이더, 차이 막대가 생긴다 -->
-      <div class="pair" data-compare>
+      <div class="pair">
         <figure><div class="lab b">{{개선 전}}</div><img src="images/{{a}}.png" alt="{{a 설명}}"><figcaption>{{화면 자리}} - 1 {{표시가 가리키는 것}}</figcaption></figure>
         <figure><div class="lab a">{{개선 후}}</div><img src="images/{{b}}.png" alt="{{b 설명}}"><figcaption>{{화면 자리}} - 1 {{표시가 가리키는 것}}</figcaption></figure>
       </div>
@@ -57,12 +56,6 @@
           <dt>처방</dt><dd>{{어떻게 고치나}}</dd>
         </dl>
       </div>
-      <!-- 결정. default 는 추천 꼬리표(미리 고르지 않는다), note 는 고르면 다음에 할 일(묶음에 「그러면」으로 실린다). 끝에 「직접 쓰기」 가 붙는다 -->
-      <ve-ask id="f2-1" q="{{이 발견을 어떻게 할까요}}">
-        <ve-opt value="now" default note="{{고르면 다음에 할 일 - 처방을 구체적으로}}">이번에 고친다</ve-opt>
-        <ve-opt value="later" note="이번 범위에서 빼고 다음 작업 목록에 남긴다">나중에</ve-opt>
-        <ve-opt value="keep" note="{{의도로 보고 어디에 이유를 남기나}}">고치지 않는다</ve-opt>
-      </ve-ask>
     </article>
 
     <article class="finding">

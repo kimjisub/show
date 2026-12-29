@@ -2,6 +2,18 @@
 
 Versions follow `.claude-plugin/plugin.json`. Until 3.31.0 show lived in [agent-kit](https://github.com/kimjisub/agent-kit) under `plugins/show/`; its history was carried over into this repository. Commit messages are in Korean.
 
+## 4.0.0 (2026-12-29)
+
+Pictures go into the conversation and answers come back in the conversation. Everything that made a page interactive is gone.
+
+- Removed collecting decisions and comments on the page: `<ve-ask>`, `<ve-check>`, the send button, the server's reply and watch endpoints, and `show.mjs wait`, `watch`, `take`, `done`, `inbox`. Draw decisions as numbered items with a recommendation instead.
+- Removed step playback (`.ve-steps`, `data-s`), linked highlighting (`data-ref`), flow dots (`data-flow`), entrance motion, and the slider and difference view (`data-compare`). `.pair` still puts two captures side by side.
+- Removed the screen canvas (`<ve-canvas>`, `scripts/canvas/`), so pages have no external requests without exception.
+- An image is the default output. Over the size limit, split it into several images. `show.mjs publish` stays for links to HTML, PNG, PDF and folders.
+- The renderer now fails on any `<ve-...>` tag the kit does not have, so an old source does not lose a block silently.
+- The `UserPromptSubmit` hook command is now `show.mjs note --hook` (was `inbox --hook`). If you wired it by hand, change the command.
+- Pages already published keep opening. Replies they received stay on disk under `pages/<id>/replies/` and are not served.
+
 ## 3.31.1 (2026-12-09)
 
 - Data tags (`<ve-line>`, `<ve-seq>` and others) in image pages now render labels at 22.4 px instead of 17.5 px, so they pass the kit's own 18 px floor. Screen pages are unchanged.

@@ -1,6 +1,6 @@
 <div align="center">
   <h1>show</h1>
-  <p>An agent skill that turns answers you would have to redraw in your head into one HTML page or one PNG: diagrams, charts, before and after, real screenshots, diffs.</p>
+  <p>An agent skill that turns answers you would have to redraw in your head into a picture: diagrams, charts, before and after, real screenshots, diffs.</p>
   <p><b>English</b> | <a href="README.ko.md">한국어</a> | <a href="README.ja.md">日本語</a> | <a href="README.zh-CN.md">简体中文</a></p>
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
@@ -24,7 +24,7 @@
 
 Agent output arrives as text. When the answer is a structure, a flow, a set of numbers or a before and after, the reader has to rebuild the picture in their head line by line. Agents then reach for ASCII boxes, which wrap and misalign as soon as the terminal is narrow or the labels are not Latin.
 
-show finds the spot where the reader gets stuck and draws that spot instead. The result is one self-contained HTML file (it opens anywhere, also on a phone, with no external requests) or a PNG sized for a messenger. A renderer opens every page in a headless browser and refuses overlapping labels, text that spills out of a figure, squashed screenshots and labels too small to read. The reader can pick decisions and leave comments on the page, and the session that made it receives them.
+show finds the spot where the reader gets stuck and draws that spot instead. The result is a PNG the reader sees right in the conversation. For documents people keep or pass on, the same source also renders to one self-contained HTML file (it opens anywhere, also on a phone, with no external requests) or an A4 PDF. A renderer opens every page in a headless browser and refuses overlapping labels, text that spills out of a figure, squashed screenshots and labels too small to read. Decisions are drawn as numbered items with a recommendation, and the reader answers in the conversation.
 
 ## What it draws
 
@@ -35,19 +35,19 @@ show finds the spot where the reader gets stuck and draws that spot instead. The
 | <img src="docs/images/demo-scope.jpg" alt="Image: two changes landed outside the request, three columns for what was asked, what changed outside it, and what it reaches" width="420"> | <img src="docs/images/demo-seq.jpg" alt="Image: checkout retries the payment once, a sequence diagram between app, checkout and payments" width="420"> |
 | **Scope check.** What you asked for, what changed outside it, and what it reaches, each tagged by how it was confirmed. | **Sequences.** Calls between services in order, with the changed call highlighted. |
 
-These are images the skill rendered from short page sources written in Korean. The page text follows the language you talk in; the kit's own labels (legends, tags, decision buttons) are Korean for now, see [FAQ](#faq).
+These are images the skill rendered from short page sources written in Korean. The page text follows the language you talk in; the kit's own labels (legends, tags) are Korean for now, see [FAQ](#faq).
 
 Building blocks the agent picks from:
 
 | Need | What show uses |
 |---|---|
-| Structure, data flow, state | `<ve-flow>` boxes and arrows, step playback, hand-drawn SVG |
+| Structure, data flow, state | `<ve-flow>` boxes and arrows, numbered steps, hand-drawn SVG |
 | Numbers | `<ve-bars>`, `<ve-waffle>`, `<ve-stack>`, `<ve-line>`, `<ve-shift>` (before to after), Vega-Lite specs drawn from a data file |
 | Order and time | `<ve-seq>` sequence diagrams, `<ve-timeline>` |
-| Comparison and choice | `<ve-matrix>`, `<ve-quad>` (2x2), screenshot pairs with slider and difference view |
+| Comparison and choice | `<ve-matrix>`, `<ve-quad>` (2x2), before and after screenshot pairs |
 | Change review | `<ve-scope>` (asked, outside, reach), rendered `git diff`, `<ve-tree>` |
-| Screens | real screenshots with numbered marks, a canvas of live screens joined at the buttons that lead on |
-| Reports | counted verdicts, decisions (`<ve-ask>`), comprehension checks (`<ve-check>`), phone layout, A4 print and PDF |
+| Screens | real screenshots with numbered marks |
+| Reports | counted verdicts, numbered decisions, phone layout, A4 print and PDF |
 
 ## Install
 
@@ -58,7 +58,7 @@ Building blocks the agent picks from:
 /plugin install show@show
 ```
 
-It runs as `/show:show`, and the agent also picks it up on its own when an answer needs a picture. The plugin adds a `UserPromptSubmit` hook that brings replies left on your pages into the next turn. Already using [agent-kit](https://github.com/kimjisub/agent-kit)? `show@jisub` points to this repository.
+It runs as `/show:show`, and the agent also picks it up on its own when an answer needs a picture. The plugin adds a `UserPromptSubmit` hook that tells each new session how to hand over a picture. Already using [agent-kit](https://github.com/kimjisub/agent-kit)? `show@jisub` points to this repository.
 
 ### Codex, Gemini CLI, Cursor, Hermes and other agents
 
@@ -93,7 +93,7 @@ node <skill folder>/scripts/show.mjs setup --service
 2. **Gather real material.** Screenshots are taken from the running app, diffs come from `git diff`, numbers from real queries. Anything made up to illustrate is labeled as a mock.
 3. **Write a page source.** A short `*.src.html` with kit tags such as `<ve-flow>` or `<ve-line>`. The renderer computes coordinates, so the agent writes values, not pixels.
 4. **Render and check.** `kit/render.mjs` inlines CSS, fonts, scripts and images into one file, opens it at phone and desktop widths, and fails on overlapping labels, overflow, squashed images and tiny text. `--png` makes a 1400x1050 image, `--pdf` an A4 PDF.
-5. **Hand it over.** `show.mjs publish` puts the page in a local shared space served at `127.0.0.1:4580/p/<id>/`. The reader picks decisions and comments; `show.mjs wait <id>` returns them to the session.
+5. **Hand it over.** The agent opens the PNG, then puts it in its answer. `show.mjs publish` also stores the page and the PNG in a local shared space served at `127.0.0.1:4580/p/<id>/`, for readers on another device and for documents worth keeping.
 
 The server binds to 127.0.0.1 only. How you expose it to other devices (a VPN, a reverse proxy) is up to you; tell show the address with `show.mjs config public <url>`.
 
@@ -101,12 +101,12 @@ The server binds to 127.0.0.1 only. How you expose it to other devices (a VPN, a
 
 ```
 .claude-plugin/        plugin.json and a single-plugin marketplace
-hooks/hooks.json       UserPromptSubmit hook: replies from pages reach the session
+hooks/hooks.json       UserPromptSubmit hook: how to hand over a picture
 skills/show/
   SKILL.md             entry point: purpose, principles, procedure
   steps/               document, build, draw, output
   catalogs/            figure choice, data tags, page recipes, style, Vega-Lite
-  variants/            change reports, data, screens, drawings, screen canvas
+  variants/            change reports, data, screens, drawings
   assets/              page, report and image skeletons
   kit/                 CSS, SVG defs, scripts, renderer, visual check, PNG and PDF output, bundled fonts
   scripts/             shared-space server, screenshots, diff to HTML, marks, stitching
@@ -119,10 +119,10 @@ docs/images/           README images
 show is built and used daily in Korean. The instructions the agent reads, verdict words and the kit's labels are Korean. The content of a page follows the language of your conversation, so an English request gives an English page with a few Korean labels from the kit. English kit labels are on the roadmap.
 
 **Does it need Claude Code?**
-No. Any agent that reads a `SKILL.md` folder and can run Node works. The reply hook and the optional Stop hook (`show.mjs nudge install`) are Claude Code only.
+No. Any agent that reads a `SKILL.md` folder and can run Node works. The prompt hook and the optional Stop hook (`show.mjs nudge install`) are Claude Code only.
 
 **Does a page call out to the internet?**
-No. CSS, fonts, scripts and images are inlined, so a page opens offline and stays the same. The one exception is the screen canvas, which loads React Flow from esm.sh inside its own frame.
+No. CSS, fonts, scripts and images are inlined, so a page opens offline and stays the same.
 
 **Why not Mermaid?**
 The kit draws its own SVG so the renderer can measure every label and box and refuse a broken figure before anyone sees it.

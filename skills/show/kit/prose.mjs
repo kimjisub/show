@@ -4,16 +4,16 @@
 //   첫 화면(<main> 의 <header>)에 코드 식별자(<code>)나 커밋 해시가 있으면 처음 보는 사람이 결론을 못 읽는다
 //   첫 화면(머리말과 바로 뒤의 숫자 카드)이 만든 양(커밋, 파일, 줄, PR, 토큰, 에이전트, 통과한 테스트 수, 빌드 결과)을 세면 무엇이 달라졌는지가 빠진다
 //   완결 문장(제목, 문단, 캡션)의 어미가 섞이거나(~입니다, ~한다, ~함), 자판으로 칠 수 없는 글자(·, 「」, →, …)가 있으면 받는 사람이 먼저 그것을 본다
-// 접힌 원자료(<details>), 근거 절(.sources), 작업자용 절(#internal), 결정 블록, 그리고 data-prose 를 단 곳은 세지 않는다.
+// 접힌 원자료(<details>), 근거 절(.sources), 작업자용 절(#internal), 그리고 data-prose 를 단 곳은 세지 않는다.
 // 글이 주인공인 페이지(에세이, 대필 초안)는 그 절이나 <main> 에 data-prose 를 단다.
 import { decode, find, hasClass, kids, parseHtml } from "./html.mjs";
 
 export const LIMITS = { paragraph: 60, section: 90, perFigure: 140, numbers: 3, arrows: 2, versions: 3, list: 7 };
 
-const VISUAL_TAGS = new Set(["figure", "svg", "img", "table", "pre", "canvas", "ve-bars", "ve-waffle", "ve-stack", "ve-flow", "ve-line", "ve-shift", "ve-timeline", "ve-tree", "ve-matrix", "ve-quad", "ve-seq", "ve-canvas", "iframe"]);
+const VISUAL_TAGS = new Set(["figure", "svg", "img", "table", "pre", "canvas", "ve-bars", "ve-waffle", "ve-stack", "ve-flow", "ve-line", "ve-shift", "ve-timeline", "ve-tree", "ve-matrix", "ve-quad", "ve-seq", "iframe"]);
 const VISUAL_CLASSES = ["frame", "kpis", "cases", "items", "pair", "stats", "ve-table", "tw", "df", "evidence", "ve-tl", "ve-tree", "ve-matrix", "ve-mermaid"];
 const isVisual = (n) => VISUAL_TAGS.has(n.name) || VISUAL_CLASSES.some((c) => hasClass(n, c));
-const skipped = (n) => "data-prose" in n.attrs || hasClass(n, "sources") || n.attrs.id === "internal" || ["nav", "script", "style", "details", "fieldset", "ve-ask", "aside", "footer"].includes(n.name) || hasClass(n, "ve-dock");
+const skipped = (n) => "data-prose" in n.attrs || hasClass(n, "sources") || n.attrs.id === "internal" || ["nav", "script", "style", "details", "aside", "footer"].includes(n.name);
 
 // 코드, 경로, 시각 안의 숫자는 그림의 재료가 아니다
 const plain = (n) => (n.text !== undefined ? (n.comment ? "" : decode(n.text)) : ["code", "kbd", "time", "samp", "script", "style"].includes(n.name) ? " " : n.children.map(plain).join(""));
@@ -48,8 +48,8 @@ const PATH = /(?<![\w@/])(?:[\w.-]+\/)*[\w-]+\.(?:m?js|cjs|tsx?|jsx|css|html|md|
 const NOT_PATH = /^(?:node|next|vue|nuxt|three|d3|chart|express|socket\.io)\.js$/i;
 const DATE = /\b20\d\d-\d\d-\d\d\b|\b\d{1,2}-\d{1,2}\s?(?:부터|까지)|\bKST\b/g;
 const PROCESS = /오탐|하나씩 대조|대조해 보니|읽기만 했|다시 재니|다시 쟀|다시 돌려 보|직접 확인했|확인했습니다|검증했습니다|검증:/g;
-// 문장과 글자를 셀 때 건너뛰는 자리: 코드, 인용, kit 이 그리는 결정 칸, 출처 줄
-const NOT_PROSE = new Set(["pre", "code", "kbd", "samp", "script", "style", "blockquote", "q", "fieldset", "ve-ask", "nav", "table"]);
+// 문장과 글자를 셀 때 건너뛰는 자리: 코드, 인용, 출처 줄
+const NOT_PROSE = new Set(["pre", "code", "kbd", "samp", "script", "style", "blockquote", "q", "nav", "table"]);
 const textBut = (n, skip) => (n.text !== undefined ? (n.comment ? "" : decode(n.text)) : skip(n) ? " " : n.children.map((c) => textBut(c, skip)).join(""));
 const wordsOf = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 const clip = (s) => { const t = s.replace(/\s+/g, " ").trim(); return t.length > 36 ? `${t.slice(0, 36)}...` : t; };
