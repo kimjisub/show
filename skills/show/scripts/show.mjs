@@ -101,7 +101,6 @@ function latest(id) {
   for (let next = readJson(path.join(PAGES, id, 'meta.json'), {}).replacedBy; next && !seen.has(next) && fs.existsSync(path.join(PAGES, next, 'index.html')); next = readJson(path.join(PAGES, next, 'meta.json'), {}).replacedBy) { seen.add(next); id = next; }
   return id;
 }
-// 옛 판을 열면 맨 위에 새 판으로 가는 띠를 붙인다. 파일은 그대로 두고 서빙할 때만 넣는다
 // 이미지 페이지(<html data-image>)는 폭 1400px 그림이라 휴대폰에서 그림째로 줄여 보인다. render 가 같은 값을 넣지만,
 // 그 전에 올린 페이지는 휴대폰 폭으로 다시 깔려 글자가 칸에 끼므로 내보낼 때 바꾼다. 파일은 고치지 않는다
 function asPicture(html) {
@@ -109,6 +108,7 @@ function asPicture(html) {
   return /\sdata-image\b/i.test(tag) ? html.replace(/<meta\b[^>]*\bname\s*=\s*["']viewport["'][^>]*>/i, '<meta name="viewport" content="width=1400">') : html;
 }
 
+// 옛 판을 열면 맨 위에 새 판으로 가는 띠를 붙인다. 파일은 그대로 두고 서빙할 때만 넣는다
 function withBanner(html, id) {
   const to = latest(id);
   if (to === id) return html;
