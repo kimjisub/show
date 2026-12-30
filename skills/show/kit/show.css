@@ -225,6 +225,16 @@ figure .lab.a { background: color-mix(in srgb, var(--accent) 9%, var(--surface))
 .ve-canvas-open { margin: 0; font-size: .875rem; }
 @media (max-width: 700px) { .ve-canvas iframe { height: min(var(--ve-canvas-h, 680px), 70vh); } }
 
+/* 단계 넘기기. 캡션 한 줄, 그 아래 버튼과 얇은 막대 */
+.ve-player button { font: 500 .8125rem/1 var(--font-body); color: var(--text); padding: 8px 12px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.ve-player button:hover { background: color-mix(in srgb, var(--text) 11%, transparent); }
+.ve-player button:focus:not(:focus-visible) { outline: none; }
+.ve-player input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; margin: 0; background: none; cursor: pointer; }
+.ve-player input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: var(--border); }
+.ve-player input[type=range]::-moz-range-track { height: 3px; border-radius: 3px; background: var(--border); }
+.ve-player input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border-radius: 50%; background: var(--text); }
+.ve-player input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--text); }
+
 /* A4 인쇄. 화면의 표준 문서를 종이로 옮긴다. 조작 장치는 빼고 단계는 마지막 상태를 남기고, 접힌 것은 편다.
    쪽 번호는 여기서, 둘째 쪽부터의 쪽 머리(문서 제목)는 render.mjs 가 <title> 로 단다 */
 @page {

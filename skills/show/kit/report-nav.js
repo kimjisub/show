@@ -1,14 +1,12 @@
-// 보고서 왼쪽에 목차를 세우고 분량과 지금 위치를 보여 준다.
+// 본문 바로 왼쪽에 목차를 띄워 지금 위치를 보여 준다. 바탕과 테두리 없이 글자만 둔다.
 //
 // 쓰는 법: 따로 넣지 않는다. render.mjs 가 <main> 의 h2 가 둘 이상인 페이지에 이 스크립트를 넣는다.
 //   <main> 의 h2 가 절, 그 절 안의 .finding h3 와 section h3 가 항목이 된다. 목차에 넣지 않을 h2 는 data-nav="skip".
 //
 // 보이는 것
-//   - 맨 위: 문서 제목, 절과 사진 수와 예상 읽기 시간
-//   - 절마다: 번호와 제목.
-//     지금 보는 절은 옅은 바탕으로 표시되고 그 안의 항목이 한 줄씩(넘치면 말줄임, 전체는 마우스를 올리면) 펼쳐진다
+//   - 절 제목. 지금 보는 절은 진하게 바뀌고 그 안의 항목이 한 줄씩(넘치면 말줄임, 전체는 마우스를 올리면) 펼쳐진다
 //   - 다시 열면 「이어 보기」 로 마지막 위치에 돌아간다
-// 좁은 화면(1100px 미만)에서는 왼쪽 위 「목차」 버튼이 서랍을 연다. 인쇄에는 나오지 않는다. 키 [ ] 로 앞뒤 절.
+// 좁은 화면(1100px 미만)에서는 왼쪽 위 「목차」 버튼이 작은 판을 연다. 인쇄에는 나오지 않는다. 키 [ ] 로 앞뒤 절.
 (() => {
   const main = document.querySelector('main');
   if (!main) return;
@@ -19,44 +17,31 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    .rn { position:fixed; top:0; left:0; bottom:0; width:288px; display:flex; flex-direction:column; z-index:40;
-          background:var(--nav-bg, #fafaf9); border-right:1px solid var(--line, #e7e7e4); font-size:14px; color:var(--fg, #16181d); }
-    .rn-head { padding:24px 20px 16px; }
-    .rn-eyebrow { font-size:12px; font-weight:600; letter-spacing:.04em; color:var(--mute, #6b7078); margin-bottom:8px; }
-    .rn-title { font-weight:600; font-size:14px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    .rn-size { margin-top:8px; color:var(--mute, #6b7078); font-size:12px; font-variant-numeric:tabular-nums; }
-    .rn-resume { margin-top:16px; width:100%; font:inherit; font-size:13px; text-align:left; padding:8px 12px; border-radius:8px;
-                 border:0; color:var(--accent, #1d4ed8); background:var(--accent-bg, #eef2ff); cursor:pointer;
-                 white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .rn-list { flex:1; overflow-y:auto; padding:4px 12px 24px; margin:0; list-style:none; border-top:1px solid var(--line, #e7e7e4); }
-    .rn-list a { display:block; color:inherit; text-decoration:none; }
-    .rn-sec { margin-top:4px; border-radius:8px; }
-    .rn-sec > a { display:grid; grid-template-columns:20px 1fr; align-items:baseline; gap:0 8px; padding:8px 8px; border-radius:8px; }
-    .rn-sec > a:hover { background:rgba(0,0,0,.04); }
-    .rn-n { color:var(--mute, #6b7078); font-size:12px; font-variant-numeric:tabular-nums; text-align:right; }
-    .rn-t { line-height:1.45; }
-    .rn-sec.cur { background:rgba(0,0,0,.045); }
-    .rn-sec.cur > a .rn-t { color:var(--fg, #16181d); font-weight:600; }
-    .rn-sec.cur > a .rn-n { color:var(--fg, #16181d); }
-    .rn-sub { list-style:none; margin:0; padding:0 8px 8px 36px; display:none; }
-    .rn-sec.cur .rn-sub { display:block; }
-    .rn-sub a { display:grid; grid-template-columns:28px 1fr; gap:0 4px; padding:4px 8px 4px 0; font-size:13px; line-height:1.45;
-                color:var(--mute, #6b7078); position:relative; }
-    .rn-sub a:hover { color:var(--fg, #16181d); }
-    .rn-sub .sn { font-size:12px; font-variant-numeric:tabular-nums; }
-    .rn-sub .st { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    /* 본문을 가운데 두고, 목차가 들어갈 자리가 모자랄 때만 그만큼 민다 */
+    body.has-rn { padding-left:clamp(0px, calc(1392px - 100vw), 232px); }
+    .rn { position:fixed; top:64px; left:var(--rn-left, 16px); width:var(--rn-w, 200px); max-height:calc(100vh - 128px); overflow-y:auto; z-index:40;
+          scrollbar-width:none; font-size:13px; line-height:1.45; color:var(--mute, #6b7078); }
+    .rn::-webkit-scrollbar { display:none; }
+    .rn ol, .rn ul { list-style:none; margin:0; padding:0; }
+    .rn a { display:block; padding:5px 0; color:inherit; text-decoration:none; transition:color .15s; }
+    .rn a:hover, .rn .cur > a { color:var(--fg, #16181d); }
+    .rn .cur > a { font-weight:600; }
+    .rn a:focus-visible, .rn-toggle:focus-visible { outline:2px solid var(--accent, #1d4ed8); outline-offset:2px; border-radius:4px; }
+    .rn-sub { display:none; }
+    .rn-sec.cur .rn-sub { display:block; margin:2px 0 6px; padding-left:12px; border-left:1px solid var(--line, #e7e7e4); }
+    .rn-sub a { padding:3px 0; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .rn-sub a.cur { color:var(--fg, #16181d); font-weight:600; }
-    .rn-sub a.cur::before { content:""; position:absolute; left:-12px; top:8px; bottom:8px; width:2px; border-radius:2px; background:var(--fg, #16181d); }
+    .rn-resume { width:100%; margin:0 0 8px; padding:0; border:0; background:none; font:500 12.5px/1.45 var(--font-body, inherit); text-align:left;
+                 color:var(--accent, #1d4ed8); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .rn-toggle { display:none; }
-    body.has-rn { padding-left:288px; }
     @media (max-width:1099px) {
       body.has-rn { padding-left:0; }
-      .rn { transform:translateX(-100%); transition:transform .2s; box-shadow:0 0 40px rgba(0,0,0,.18); width:min(320px, 86vw); }
-      .rn.open { transform:none; }
-      .rn-toggle { display:block; position:fixed; top:12px; left:12px; z-index:41; font:inherit; font-size:13px; font-weight:600;
-                   padding:8px 12px; border-radius:99px; border:1px solid var(--line, #e7e7e4); background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.08); cursor:pointer; }
-      .rn.open + .rn-toggle { left:auto; right:12px; }
-      .rn-toggle { white-space:nowrap; }
+      .rn { display:none; top:56px; left:12px; width:min(280px, calc(100vw - 24px)); max-height:70vh; box-sizing:border-box; padding:10px 16px;
+            background:var(--surface, #fff); border:1px solid var(--line, #e7e7e4); border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,.12); font-size:14px; }
+      .rn.open { display:block; }
+      .rn a { padding:8px 0; }
+      .rn-toggle { display:block; position:fixed; top:12px; left:12px; z-index:41; font:500 13px/1 var(--font-body, inherit); font-variant-numeric:tabular-nums; white-space:nowrap;
+                   padding:9px 14px; border-radius:99px; border:1px solid var(--line, #e7e7e4); background:var(--surface, #fff); color:var(--fg, #16181d); box-shadow:0 2px 10px rgba(0,0,0,.06); cursor:pointer; }
     }
     @media print { .rn, .rn-toggle { display:none !important; } body.has-rn { padding-left:0; } }`;
   document.head.appendChild(css);
@@ -65,55 +50,32 @@
   heads.forEach((h, i) => { if (!h.id) h.id = 'sec-' + (i + 1); });
   const order = (a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
   const sectionOf = (el) => { let k = -1; heads.forEach((h, i) => { if (h === el || order(h, el)) k = i; }); return k; };
-  // 제목에 .n 번호가 없으면 목차 순번을 쓴다
-  const secs = heads.map((h, i) => {
-    const num = h.querySelector('.n')?.textContent.trim().replace(/\.$/, '') || String(i + 1);
+  const secs = heads.map((h) => {
     const title = h.textContent.replace(h.querySelector('.n')?.textContent || '', '').trim();
-    return { h, num, title, imgs: 0, chars: 0, subs: [] };
+    return { h, title, subs: [] };
   });
-  main.querySelectorAll('img').forEach((el) => { const k = sectionOf(el); if (k >= 0) secs[k].imgs++; });
   main.querySelectorAll('.finding h3, section h3').forEach((el, j) => {
     const k = sectionOf(el); if (k < 0) return;
     if (!el.id) el.id = 'item-' + (j + 1);
     const n = el.querySelector('.n')?.textContent.trim() || '';
-    secs[k].subs.push({ el, n, text: el.textContent.replace(n, '').trim() });
+    secs[k].subs.push({ el, text: el.textContent.replace(n, '').trim() });
   });
-  const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (n.parentElement.closest('script, style')) continue;
-    const k = sectionOf(n.parentElement); if (k >= 0) secs[k].chars += n.textContent.replace(/\s+/g, '').length;
-  }
-  // 한국어 보고서는 분당 약 600자, 사진 한 장 10초로 어림한다
-  const minutes = (s) => s.chars / 600 + s.imgs / 6;
-  const total = secs.reduce((a, s) => ({ imgs: a.imgs + s.imgs, min: a.min + minutes(s) }), { imgs: 0, min: 0 });
-
   const nav = document.createElement('nav');
   nav.className = 'rn';
   nav.setAttribute('aria-label', '목차');
-  const docTitle = document.querySelector('main h1')?.textContent.trim() || document.title;
-  nav.innerHTML = `
-    <div class="rn-head">
-      <div class="rn-eyebrow">목차</div>
-      <div class="rn-title"></div>
-      <div class="rn-size">절 ${secs.length}, 사진 ${total.imgs}, 약 ${Math.max(1, Math.round(total.min))}분</div>
-    </div>
-    <ol class="rn-list"></ol>`;
-  nav.querySelector('.rn-title').textContent = docTitle;
+  nav.innerHTML = '<ol class="rn-list"></ol>';
   const list = nav.querySelector('.rn-list');
   secs.forEach((s, i) => {
     const li = document.createElement('li');
     li.className = 'rn-sec';
-    li.innerHTML = `<a href="#${s.h.id}"><span class="rn-n"></span><span class="rn-t"></span></a>`;
-    li.querySelector('.rn-n').textContent = s.num;
-    li.querySelector('.rn-t').textContent = s.title;
+    li.innerHTML = `<a href="#${s.h.id}"></a>`;
+    li.firstChild.textContent = s.title;
     if (s.subs.length) {
       const ul = document.createElement('ul');
       ul.className = 'rn-sub';
       s.subs.forEach((sub) => {
         const a = document.createElement('a'); a.href = '#' + sub.el.id; a.title = sub.text;
-        const sn = document.createElement('span'); sn.className = 'sn'; sn.textContent = sub.n;
-        const st = document.createElement('span'); st.className = 'st'; st.textContent = sub.text;
-        a.append(sn, st);
+        a.textContent = sub.text;
         const it = document.createElement('li'); it.appendChild(a); ul.appendChild(it);
       });
       li.appendChild(ul);
@@ -127,6 +89,25 @@
   document.body.prepend(nav);
   nav.after(toggle);
   document.body.classList.add('has-rn');
+  // 본문 바로 왼쪽에 띄운다. 본문 폭을 바꾼 페이지에서도 붙어 있게 본문 자리를 재서 놓는다
+  // 제목이 짧으면 목차 폭도 줄여 본문에 붙인다. 지금 절이 바뀌어도 자리가 흔들리지 않게 폭은 가장 긴 제목(진한 글자)으로 한 번 정한다
+  const place = () => {
+    if (innerWidth < 1100) return;
+    const w = +nav.dataset.w || 200;
+    nav.style.setProperty('--rn-w', w + 'px');
+    nav.style.setProperty('--rn-left', Math.max(16, Math.round(main.getBoundingClientRect().left) - w - 8) + 'px');
+  };
+  const measure = () => {
+    const g = document.createElement('canvas').getContext('2d');
+    g.font = '600 13px ' + getComputedStyle(nav).fontFamily;
+    const longest = Math.max(...secs.map((s) => g.measureText(s.title).width));
+    nav.dataset.w = secs.some((s) => s.subs.length) ? 200 : Math.min(200, Math.ceil(longest) + 6);
+    place();
+  };
+  measure();
+  document.fonts?.ready.then(measure);
+  new ResizeObserver(place).observe(document.body);
+  document.addEventListener('click', (e) => { if (nav.classList.contains('open') && !e.target.closest('.rn, .rn-toggle')) { nav.classList.remove('open'); paint(); } });
   toggle.addEventListener('click', () => { nav.classList.toggle('open'); paint(); });
   nav.addEventListener('click', (e) => { if (e.target.closest('a') && innerWidth < 1100) { nav.classList.remove('open'); paint(); } });
 
@@ -145,7 +126,9 @@
       secs[cur]?.li.classList.remove('cur');
       cur = k;
       secs[cur].li.classList.add('cur');
-      secs[cur].li.scrollIntoView({ block: 'nearest' });
+      const li = secs[cur].li; // 목차 안에서만 민다. scrollIntoView 는 본문까지 움직일 수 있다
+      if (li.offsetTop < nav.scrollTop) nav.scrollTop = li.offsetTop;
+      else if (li.offsetTop + li.offsetHeight > nav.scrollTop + nav.clientHeight) nav.scrollTop = li.offsetTop + li.offsetHeight - nav.clientHeight;
     }
     const subs = secs[cur].subs;
     let sk = -1;
@@ -170,9 +153,9 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'rn-resume';
-    b.textContent = `이어 보기: ${secs[saved.at].num ? secs[saved.at].num + '. ' : ''}${secs[saved.at].title}`;
+    b.textContent = `이어 보기: ${secs[saved.at].title}`;
     b.addEventListener('click', () => { scrollTo({ top: saved.y, behavior: 'smooth' }); b.remove(); });
-    nav.querySelector('.rn-head').appendChild(b);
+    nav.prepend(b);
   }
 
   onScroll(true);

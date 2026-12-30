@@ -233,12 +233,12 @@ node <스킬 폴더>/kit/render.mjs report.src.html --pdf  # report.html 에 PDF
 | `kit/vega.mjs`, `kit/vega.css`, `vendor/vega.mjs` | `<figure>` 안의 `<script type="application/vnd.vegalite+json">` 을 렌더 때 SVG 로 그린다. 페이지마다 자식 프로세스 하나로 그리고, 하나짜리 그림은 넓은 판과 휴대폰 판 둘, `data.url` 은 원본 폴더의 파일만 읽는다. 색은 페이지 토큰, 표시마다 hover 값. Vega 6.4, Vega-Lite 6.5 번들(BSD-3, `vendor/VEGA-LICENSE`), 다시 만드는 법은 `vega.mjs` 머리 주석 | render 가 차트가 있으면 부르고 넣는다 |
 | `kit/forms.mjs`, `kit/forms.css` | show 의 데이터 태그. 추세 `<ve-line>`, 전후 `<ve-shift>`, 타임라인 `<ve-timeline>`, 나무 `<ve-tree>`, 행렬 `<ve-matrix>`, 2x2 `<ve-quad>`, 순서도 `<ve-seq>` 의 좌표를 계산해 그리고, 범위 대조 `<ve-scope>` 를 세 칸으로 그린다 | render 가 그 태그가 있으면 넣는다 |
 | `kit/map-embed.mjs` | `<ve-map project mark new>` 자리에 공용 공간의 프로젝트 지도(`<figure data-map>`)를 끼우고, `data-node` 가 mark 에 든 상자를 강조, new 에 든 상자를 점선으로 칠한다. 없는 상자 이름은 오류 | 지도 그림과 범례 한 줄 |
-| `kit/compare.js` | `.pair[data-compare]` 위에 나란히, 슬라이더, 차이 막대를 단다. 두 그림의 픽셀 크기가 다르면 겹쳐 보기를 끈다 | render 가 링크 페이지에 그 짝이 있으면 넣는다 |
+| `kit/compare.js` | `.pair[data-compare]` 위에 나란히, 겹쳐 보기, 바뀐 곳 버튼을 단다. 두 그림의 픽셀 크기가 다르면 겹쳐 보기를 끈다 | render 가 링크 페이지에 그 짝이 있으면 넣는다 |
 | `kit/canvas-embed.mjs` | 원본의 `<ve-canvas src label height>` 를 iframe 과 여는 링크로 펼친다. publish 가 그 폴더를 함께 올린다 | 프레임 HTML |
 | `scripts/canvas/canvas.mjs`, `scripts/canvas/lib/` | 화면 캔버스. `snap` 이 화면마다 그려진 HTML 과 자산, 다음으로 보내는 버튼 자리를 뜨고, `build` 가 깊이별로 놓은 캔버스(`index.html`, `screens/`)를 만든다. 설정은 작업 폴더의 `canvas.config.mjs` | 캔버스 폴더, 못 찾은 문 목록 |
 | `kit/prose.mjs` | render 가 부르는 글 검사. 문장 하나에 단위 붙은 숫자 셋, 화살표 둘, 버전 셋, 60 어절 넘는 문단, 일곱 항목 넘는 목록, 그림 없는 절, 그림 하나당 140 어절 넘는 페이지, 첫 화면(머리말과 바로 뒤의 숫자 카드, 출처 줄 제외)의 코드 식별자, 커밋 해시, 만든 양(커밋, 파일, 줄, PR, 토큰, 에이전트, 통과한 테스트 수, 빌드 결과), 완결 문장(제목, 문단, 캡션)의 어미 혼용, 자판 밖 글자(가운뎃점, 낫표, 특수 화살표, 말줄임표), 이미지에 든 파일 경로와 출처 줄의 날짜와 일한 과정 문장을 찾는다. `node kit/prose.mjs page.html` 로 따로도 돈다 | `✗ text:` 줄 |
 | `kit/show.css` | 한글 글꼴, 표준 문서 모양(흰 바탕 한 단, 장식 없음), 보고와 증거 부품, diff 모양, 좁은 화면과 A4 인쇄(쪽 번호, 접힌 것 펼치기, 표 머리줄 되풀이). 둘째 쪽부터의 쪽 머리는 render 가 `<title>` 로 단다 | render 가 늘 넣는다 |
-| `kit/report-nav.js` | `h2` 와 `h3` 로 왼쪽 목차를 세우고 분량과 지금 위치를 보인다 | render 가 `h2` 둘 이상이면 넣는다 |
+| `kit/report-nav.js` | `h2` 와 `h3` 로 본문 왼쪽에 목차를 띄우고 지금 위치를 보인다 | render 가 `h2` 둘 이상이면 넣는다 |
 | `assets/page.src.html`, `assets/report.src.html`, `assets/image.src.html` | 빠른 보기, 보고, 이미지 출구의 원본 골격 | 작업 폴더로 복사해 쓴다 |
 | `scripts/diff-html.py` | 두 파일이나 `git diff` 출력을 좌우 대조나 한 줄 diff 로 그리고 바뀐 단어를 칠해 원본의 표시 자리에 넣는다 | HTML 조각, 바뀐 줄 수 |
 | `scripts/shot.mjs`, `scripts/mark.js` | 촬영 목록대로 화면을 열고 표시를 그려 찍는다. `mark.js` 는 다른 브라우저 도구에서 eval 로 넣는다 | png, 표시 결과 한 줄씩 |

@@ -2,6 +2,13 @@
 
 Versions follow `.claude-plugin/plugin.json`. Until 3.31.0 show lived in [agent-kit](https://github.com/kimjisub/agent-kit) under `plugins/show/`; its history was carried over into this repository. Commit messages are in Korean.
 
+## 4.2.0 (2026-12-30)
+
+- The before and after slider follows the mouse without pressing. On touch screens you still drag.
+- The comparison is one plain block: before, the view switch and after on one line, the image, then the captions. No bands or boxes. The views are now called 나란히, 겹쳐 보기 and 바뀐 곳.
+- The table of contents floats right beside the text as plain titles, instead of a full-height panel on the left edge. Document title, counts and reading time are gone from it. Below 1100px it opens as a small card.
+- Lighter step playback controls.
+
 ## 4.1.0 (2026-12-30)
 
 The viewing tools removed in 4.0.0 are back for pages handed over as a link. An image in the conversation is still the default, and answers still come back in the conversation.
