@@ -102,6 +102,13 @@ function latest(id) {
   return id;
 }
 // 옛 판을 열면 맨 위에 새 판으로 가는 띠를 붙인다. 파일은 그대로 두고 서빙할 때만 넣는다
+// 이미지 페이지(<html data-image>)는 폭 1400px 그림이라 휴대폰에서 그림째로 줄여 보인다. render 가 같은 값을 넣지만,
+// 그 전에 올린 페이지는 휴대폰 폭으로 다시 깔려 글자가 칸에 끼므로 내보낼 때 바꾼다. 파일은 고치지 않는다
+function asPicture(html) {
+  const tag = html.match(/<html\b[^>]*>/i)?.[0] ?? '';
+  return /\sdata-image\b/i.test(tag) ? html.replace(/<meta\b[^>]*\bname\s*=\s*["']viewport["'][^>]*>/i, '<meta name="viewport" content="width=1400">') : html;
+}
+
 function withBanner(html, id) {
   const to = latest(id);
   if (to === id) return html;
@@ -143,7 +150,7 @@ async function handle(req, res) {
     const f = path.join(dir, file);
     if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, '없는 페이지입니다', 'text/plain; charset=utf-8');
     const type = { html: 'text/html; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon', svg: 'image/svg+xml', json: 'application/json', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', pdf: 'application/pdf' }[f.split('.').pop().toLowerCase()] || 'application/octet-stream';
-    if (file === 'index.html') return send(res, 200, withBanner(fs.readFileSync(f, 'utf8'), parts[1]), type);
+    if (file === 'index.html') return send(res, 200, withBanner(asPicture(fs.readFileSync(f, 'utf8')), parts[1]), type);
     return send(res, 200, fs.readFileSync(f), type);
   }
   if (u.pathname === '/api/pages' && req.method === 'GET') return send(res, 200, { pages: pages() });

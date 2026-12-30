@@ -246,6 +246,8 @@ export function prepareRenderedHtml(html) {
   }
   if (!/<html\b[^>]*\blang\s*=/i.test(out)) out = out.replace(/<html\b/i, '<html lang="ko"');
   if (!/<head[^>]*>/i.test(out)) out = out.replace(/<html[^>]*>/i, (tag) => `${tag}\n<head></head>`);
+  // 이미지 페이지는 폭 1400px 그림이다. 휴대폰이 제 폭으로 다시 깔면 큰 글자가 좁은 칸에 끼므로, 그림째로 줄여 보이게 한다(찍는 PNG 에는 영향이 없다)
+  if (/<html\b[^>]*\sdata-image\b/i.test(out)) out = out.replace(/<meta\b[^>]*\bname\s*=\s*["']viewport["'][^>]*>\s*/i, "").replace(/<head[^>]*>/i, (head) => `${head}\n<meta name="viewport" content="width=1400">`);
   if (!/<meta\b[^>]*\bname\s*=\s*["']viewport["'][^>]*>/i.test(out)) out = out.replace(/<head[^>]*>/i, (head) => `${head}\n<meta name="viewport" content="width=device-width, initial-scale=1.0">`);
   return out;
 }
