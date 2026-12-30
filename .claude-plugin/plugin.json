@@ -1,6 +1,6 @@
 {
   "name": "show",
-  "version": "4.2.0",
+  "version": "4.2.1",
   "description": "When an agent's result or intent is hard to follow as text, draw it as an image that unblocks the reader. Kit adapted from visual-explainer (MIT).",
   "author": {
     "name": "Jisub Kim",

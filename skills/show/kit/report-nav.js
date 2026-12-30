@@ -18,20 +18,20 @@
   const css = document.createElement('style');
   css.textContent = `
     /* 본문을 가운데 두고, 목차가 들어갈 자리가 모자랄 때만 그만큼 민다 */
-    body.has-rn { padding-left:clamp(0px, calc(1392px - 100vw), 232px); }
-    .rn { position:fixed; top:64px; left:var(--rn-left, 16px); width:var(--rn-w, 200px); max-height:calc(100vh - 128px); overflow-y:auto; z-index:40;
-          scrollbar-width:none; font-size:13px; line-height:1.45; color:var(--mute, #6b7078); }
+    body.has-rn { padding-left:clamp(0px, calc(1488px - 100vw), 264px); }
+    .rn { position:fixed; top:120px; left:var(--rn-left, 24px); width:var(--rn-w, 200px); max-height:calc(100vh - 200px); overflow-y:auto; z-index:40;
+          scrollbar-width:none; font-size:14px; line-height:1.5; color:var(--mute, #6b7078); }
     .rn::-webkit-scrollbar { display:none; }
     .rn ol, .rn ul { list-style:none; margin:0; padding:0; }
-    .rn a { display:block; padding:5px 0; color:inherit; text-decoration:none; transition:color .15s; }
+    .rn a { display:block; padding:8px 0; color:inherit; text-decoration:none; transition:color .15s; }
     .rn a:hover, .rn .cur > a { color:var(--fg, #16181d); }
     .rn .cur > a { font-weight:600; }
     .rn a:focus-visible, .rn-toggle:focus-visible { outline:2px solid var(--accent, #1d4ed8); outline-offset:2px; border-radius:4px; }
     .rn-sub { display:none; }
-    .rn-sec.cur .rn-sub { display:block; margin:2px 0 6px; padding-left:12px; border-left:1px solid var(--line, #e7e7e4); }
-    .rn-sub a { padding:3px 0; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rn-sec.cur .rn-sub { display:block; margin:4px 0 12px; padding-left:14px; border-left:1px solid var(--line, #e7e7e4); }
+    .rn-sub a { padding:5px 0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .rn-sub a.cur { color:var(--fg, #16181d); font-weight:600; }
-    .rn-resume { width:100%; margin:0 0 8px; padding:0; border:0; background:none; font:500 12.5px/1.45 var(--font-body, inherit); text-align:left;
+    .rn-resume { width:100%; margin:0 0 12px; padding:0; border:0; background:none; font:500 13px/1.5 var(--font-body, inherit); text-align:left;
                  color:var(--accent, #1d4ed8); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .rn-toggle { display:none; }
     @media (max-width:1099px) {
@@ -95,11 +95,11 @@
     if (innerWidth < 1100) return;
     const w = +nav.dataset.w || 200;
     nav.style.setProperty('--rn-w', w + 'px');
-    nav.style.setProperty('--rn-left', Math.max(16, Math.round(main.getBoundingClientRect().left) - w - 8) + 'px');
+    nav.style.setProperty('--rn-left', Math.max(24, Math.round(main.getBoundingClientRect().left) - w - 40) + 'px');
   };
   const measure = () => {
     const g = document.createElement('canvas').getContext('2d');
-    g.font = '600 13px ' + getComputedStyle(nav).fontFamily;
+    g.font = '600 14px ' + getComputedStyle(nav).fontFamily;
     const longest = Math.max(...secs.map((s) => g.measureText(s.title).width));
     nav.dataset.w = secs.some((s) => s.subs.length) ? 200 : Math.min(200, Math.ceil(longest) + 6);
     place();

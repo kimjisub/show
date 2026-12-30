@@ -2,6 +2,10 @@
 
 Versions follow `.claude-plugin/plugin.json`. Until 3.31.0 show lived in [agent-kit](https://github.com/kimjisub/agent-kit) under `plugins/show/`; its history was carried over into this repository. Commit messages are in Korean.
 
+## 4.2.1 (2026-12-30)
+
+- More room around the floating table of contents: a wider gap to the text, looser lines, and a lower start.
+
 ## 4.2.0 (2026-12-30)
 
 - The before and after slider follows the mouse without pressing. On touch screens you still drag.
