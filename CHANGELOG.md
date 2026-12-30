@@ -2,6 +2,15 @@
 
 Versions follow `.claude-plugin/plugin.json`. Until 3.31.0 show lived in [agent-kit](https://github.com/kimjisub/agent-kit) under `plugins/show/`; its history was carried over into this repository. Commit messages are in Korean.
 
+## 4.1.0 (2026-12-30)
+
+The viewing tools removed in 4.0.0 are back for pages handed over as a link. An image in the conversation is still the default, and answers still come back in the conversation.
+
+- Restored the slider and difference view (`.pair[data-compare]`), step playback (`.ve-steps`, `data-s`), linked highlighting (`data-ref`) and the screen canvas (`<ve-canvas>`, `scripts/canvas/`).
+- New `variants/interactive.md`: when a link is worth adding to the image, and how to hand over both.
+- Image pages show a compared pair side by side. Step playback or a canvas in an image page is a render error.
+- Still gone: `<ve-ask>`, `<ve-check>`, comments, the send button, the reply endpoints, `show.mjs wait` and its siblings, entrance motion and flow dots.
+
 ## 4.0.0 (2026-12-29)
 
 Pictures go into the conversation and answers come back in the conversation. Everything that made a page interactive is gone.

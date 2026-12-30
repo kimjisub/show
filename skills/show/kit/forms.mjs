@@ -7,7 +7,7 @@
 //   <ve-quad x="노력 적음, 노력 많음" y="효과 작음, 효과 큼" q="..."><ve-dot at="20 80" hot>이름</ve-dot></ve-quad>                         두 축 위의 자리
 //   <ve-seq><ve-actor id="u">사용자</ve-actor><ve-msg from="u" to="api">GET</ve-msg></ve-seq>                                           누가 누구에게 어떤 순서로
 //   <ve-scope asked="요청 한 줄"><ve-area kind="asked|outside|reach" sure="seen|code|guess" note="…">이름</ve-area></ve-scope>       요청 안, 요청 밖, 영향이 닿는 곳
-// 모든 태그에 label="..." 이 있어야 한다(화면 낭독기가 그림 대신 읽는다). data-node, data-mark 는 그린 부분에 그대로 옮긴다(프로젝트 지도).
+// 모든 태그에 label="..." 이 있어야 한다(화면 낭독기가 그림 대신 읽는다). data-ref, data-s 는 그린 부분에 그대로 옮겨 함께 밝히기와 단계 재생에 낀다.
 import { esc, kids, textOf } from "./html.mjs";
 
 // 한글과 전각은 글자 크기만큼, 나머지는 그 절반 남짓을 차지한다. 라벨 자리를 잡는 데만 쓴다
@@ -19,7 +19,7 @@ const cells = (s) => ((s ?? "").includes("|") ? s.split("|") : (s ?? "").split(/
 const list = (s) => (s ?? "").includes(",") ? s.split(",").map((x) => x.trim()).filter(Boolean) : (s ?? "").trim().split(/\s+/).filter(Boolean);
 const own = (n) => n.children.filter((c) => c.name !== "small" && c.name !== "ve-item").map(textOf).join("").replace(/\s+/g, " ").trim();
 const small = (n) => kids(n).filter((c) => c.name === "small").map((c) => textOf(c).trim()).join(" ");
-const pass = (k) => ["data-node", "data-mark"].filter((a) => k.attrs[a] !== undefined).map((a) => ` ${a}="${esc(k.attrs[a])}"`).join("");
+const pass = (k) => ["data-ref", "data-s", "data-node", "data-mark"].filter((a) => k.attrs[a] !== undefined).map((a) => ` ${a}="${esc(k.attrs[a])}"`).join("");
 const fmt = (v) => (Math.abs(v) >= 1000 ? v.toLocaleString("en-US") : String(r2(v)));
 const withUnit = (v, unit) => (unit ? `${v}${unit.length > 1 || /[가-힣]/.test(unit) ? " " : ""}${unit}` : v);
 // 14단위 라벨이 휴대폰에서도 12px 아래로 줄지 않게, 그림은 이 폭 아래로 줄지 않고 틀 안에서 가로로 밀린다

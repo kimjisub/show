@@ -1,6 +1,6 @@
 // Opens a rendered kit page in headless Chrome and looks at it the way a reader would, so the agent does not script its own browser:
 // script errors, sideways scrolling, labels under 12 px, text that overlaps or runs out of its drawing, headings that sit on what
-// follows, and a contact sheet of the first screen and the figures. playwright-core is an optional peer.
+// follows, every stepper step, and a contact sheet of the first screen, the figures, and the steps. playwright-core is an optional peer.
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -68,7 +68,7 @@ function measure(minLabel) {
   // A 2x capture (data-scale="2", or 2200px and wider) counts at half its pixels
   const shrunk = [];
   for (const img of document.querySelectorAll("main figure img")) {
-    if (!img.naturalWidth || !img.checkVisibility() || img.closest("a, [data-photo]")) continue;
+    if (!img.naturalWidth || !img.checkVisibility() || img.closest("a, .cmp-stage, [data-photo]")) continue;
     const own = img.naturalWidth / (+img.dataset.scale || (img.naturalWidth >= 2200 ? 2 : 1));
     const k = img.getBoundingClientRect().width / own;
     if (k < 0.5) shrunk.push(`${(img.getAttribute("alt") || img.currentSrc.slice(0, 40)).slice(0, 40)} (${Math.floor(k * 100)}% of ${Math.round(own)}px)`);
@@ -113,9 +113,10 @@ function measure(minLabel) {
   };
 }
 
-// Runs in the page: visible text that overlaps other text or runs past its drawing.
-function inspect() {
+// Runs in the page: visible text that overlaps other text or runs past its drawing, in one stepper (r) or in every drawing.
+function inspect(r) {
   const figs = [...document.querySelectorAll("main figure")];
+  const scope = r === null ? document : document.querySelectorAll(".ve-steps")[r];
   const short = (s) => s.trim().replace(/\s+/g, " ").slice(0, 32);
   const name = (svg) => {
     const f = svg.closest("figure"), i = figs.indexOf(f);
@@ -198,7 +199,7 @@ function inspect() {
     }
     return out;
   };
-  for (const svg of document.querySelectorAll("svg")) {
+  for (const svg of scope.querySelectorAll("svg")) {
     if (svg.parentElement.closest("svg") || !svg.closest("main")) continue;
     const box = svg.getBoundingClientRect();
     if (!box.width || !box.height) continue;
@@ -238,17 +239,31 @@ function headings(minGap) {
   return found;
 }
 
+// Runs in the page: moves stepper r to step k (0-based) with its own controls. False when it has none.
+function goStep([r, k]) {
+  const root = document.querySelectorAll(".ve-steps")[r];
+  const n = root.querySelectorAll(".ve-cap li").length;
+  const range = root.querySelector("input[type=range]");
+  if (range) { range.value = k; range.dispatchEvent(new Event("input", { bubbles: true })); return true; }
+  const go = [...root.querySelectorAll("[data-go]")];
+  const prev = go.find((b) => +b.dataset.go < 0), next = go.find((b) => +b.dataset.go > 0);
+  if (!prev || !next) return false;
+  for (let i = 0; i < n; i++) prev.click();
+  for (let i = 0; i < k; i++) next.click();
+  return true;
+}
+
 const pngSize = (png) => ({ w: png.readUInt32BE(16), h: png.readUInt32BE(20) });
 
-// Lays the crops out in rows on sheets of at most SHEET_W × SHEET_H: the first screens, then each figure.
-// A page with more than fits on MAX_SHEETS is drawn smaller before anything is left out.
+// Lays the crops out in rows on sheets of at most SHEET_W × SHEET_H: the first screens, then each figure, then each stepper's steps
+// as thumbnails. A page with more than fits on MAX_SHEETS is drawn smaller before anything is left out.
 function layout(items) {
   const inner = SHEET_W - 2 * PAD, tallest = SHEET_H - 2 * PAD - LABEL;
-  const pack = (figScale) => {
+  const pack = (figScale, stepCols) => {
     const rows = [];
     for (const it of items) {
       const scaled = it.cells.map((c) => {
-        const s = it.kind === "overview" ? 0.62 : figScale;
+        const s = it.kind === "overview" ? 0.62 : it.kind === "steps" ? (inner - GAP * (stepCols - 1)) / stepCols / c.w : figScale;
         return { ...c, s: Math.min(1, s, inner / c.w, tallest / c.h) };
       });
       // each group starts a row; its cells flow left to right
@@ -263,8 +278,8 @@ function layout(items) {
     return rows;
   };
   let rows = [];
-  for (const figScale of [0.8, 0.65, 0.55]) {
-    rows = pack(figScale);
+  for (const [figScale, stepCols] of [[0.8, 3], [0.65, 4], [0.55, 5]]) {
+    rows = pack(figScale, stepCols);
     if (toSheets(rows).length <= MAX_SHEETS) break;
   }
   const sheets = toSheets(rows);
@@ -314,7 +329,14 @@ export async function lookAt(file, { sheet = true, widths = WIDTHS, minLabel = M
   const { browser } = got;
   const path = resolve(file), url = pathToFileURL(path).href;
   const result = { file: path, errors: [], widths: {}, problems: [], sheets: [], omitted: 0 };
-  const geometry = new Set();
+  const geometry = new Map();
+  const note = (list, step) => {
+    for (const { where, what } of list) {
+      const key = `${where}: ${what}`;
+      if (!geometry.has(key)) geometry.set(key, []);
+      if (step && !geometry.get(key).includes(step)) geometry.get(key).push(step);
+    }
+  };
   try {
     // as a reader opens it, at each width
     for (const width of widths) {
@@ -333,7 +355,7 @@ export async function lookAt(file, { sheet = true, widths = WIDTHS, minLabel = M
       await page.close();
     }
 
-    // the final state without motion: geometry and the crops for the sheet
+    // the final state without motion: geometry, every step, and the crops for the sheet
     const context = await browser.newContext({ viewport: { width: wide, height: 900 }, reducedMotion: "reduce", colorScheme: "light" });
     const items = [];
     try {
@@ -341,7 +363,7 @@ export async function lookAt(file, { sheet = true, widths = WIDTHS, minLabel = M
       await page.goto(url, { waitUntil: "load", timeout: 15000 });
       await page.evaluate(fontsReady);
       await page.waitForTimeout(200);
-      for (const { where, what } of await page.evaluate(inspect)) geometry.add(`${where}: ${what}`);
+      note(await page.evaluate(inspect, null));
       const gaps = await page.evaluate(headings, MIN_HEADING_GAP);
       const desktop = sheet ? await page.screenshot() : null;
       let phone = null;
@@ -357,7 +379,7 @@ export async function lookAt(file, { sheet = true, widths = WIDTHS, minLabel = M
       result.problems.push(...new Set(gaps));
       if (sheet) items.push({ kind: "overview", cells: [{ png: desktop, ...pngSize(desktop), label: `First screen · ${wide}` }, ...(phone ? [{ png: phone, ...pngSize(phone), label: `${narrow}` }] : [])] });
 
-      // figures below the first screen
+      // figures below the first screen, steppers aside (their steps follow)
       const figs = await page.$$("main figure");
       // a drawing wider than its frame scrolls sideways on the page; its crop shows all of it, then the page is put back
       const shoot = async (el) => {
@@ -376,9 +398,29 @@ export async function lookAt(file, { sheet = true, widths = WIDTHS, minLabel = M
         }
       };
       for (const [i, fig] of figs.entries()) {
-        if (!sheet || (await fig.evaluate((f) => f.getBoundingClientRect().bottom + scrollY)) <= 900) continue;
+        const { top, stepped } = await fig.evaluate((f) => ({ top: f.getBoundingClientRect().bottom + scrollY, stepped: f.matches(".ve-steps") || !!f.querySelector(".ve-steps") }));
+        if (!sheet || stepped || top <= 900) continue;
         const png = await shoot(fig);
         items.push({ kind: "figure", cells: [{ png, ...pngSize(png), label: `Fig ${i + 1}` }] });
+      }
+
+      // each stepper, step by step
+      const steppers = await page.$$(".ve-steps");
+      for (const [r, root] of steppers.entries()) {
+        const n = await root.evaluate((e) => e.querySelectorAll(".ve-cap li").length);
+        const fig = (await root.evaluateHandle((e) => e.closest("figure") ?? e)).asElement();
+        // a step's thumbnail is its drawing; the caption is text the agent wrote
+        const drawing = (await root.evaluateHandle((e) => e.querySelector(".frame") ?? e.querySelector("svg") ?? e)).asElement();
+        const figN = await fig.evaluate((f) => [...document.querySelectorAll("main figure")].indexOf(f) + 1);
+        const cells = [];
+        for (let k = 0; k < n; k++) {
+          if (!(await page.evaluate(goStep, [r, k]))) break;
+          await page.waitForTimeout(60);
+          note(await page.evaluate(inspect, r), `${k + 1}`);
+          if (sheet) { const png = await shoot(drawing); cells.push({ png, ...pngSize(png), label: `${figN ? `Fig ${figN}` : "Stepper"} · step ${k + 1}/${n}` }); }
+        }
+        if (n) await page.evaluate(goStep, [r, n - 1]);
+        if (cells.length) items.push({ kind: "steps", cells });
       }
     } finally {
       await context.close();
@@ -400,6 +442,7 @@ export async function lookAt(file, { sheet = true, widths = WIDTHS, minLabel = M
   }
 
   const at = result.widths;
+  const shapes = [...geometry].map(([key, steps]) => (steps.length ? `${key} (step${steps.length > 1 ? "s" : ""} ${steps.join(", ")})` : key));
   result.problems = [
     ...result.errors,
     ...widths.filter((w) => at[w].overflow).map((w) => `the page scrolls sideways at ${w}px${at[w].wide?.length ? `: ${at[w].wide.join(", ")}` : ""}; wrap a table in .tw, drop a fixed width, or let the line break`),
@@ -409,7 +452,7 @@ export async function lookAt(file, { sheet = true, widths = WIDTHS, minLabel = M
     ...(at[wide].unmatched || []).map((n) => `a before/after pair shows different ranges: ${n}; shoot both at the same viewport and scroll, or crop both to the same box`),
     ...(at[wide].kit ? [] : ["the kit's script did not run to its end"]),
     ...result.problems,
-    ...geometry,
+    ...shapes,
   ];
   return result;
 }

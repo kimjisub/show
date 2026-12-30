@@ -24,7 +24,7 @@
 
 Agent output arrives as text. When the answer is a structure, a flow, a set of numbers or a before and after, the reader has to rebuild the picture in their head line by line. Agents then reach for ASCII boxes, which wrap and misalign as soon as the terminal is narrow or the labels are not Latin.
 
-show finds the spot where the reader gets stuck and draws that spot instead. The result is a PNG the reader sees right in the conversation. For documents people keep or pass on, the same source also renders to one self-contained HTML file (it opens anywhere, also on a phone, with no external requests) or an A4 PDF. A renderer opens every page in a headless browser and refuses overlapping labels, text that spills out of a figure, squashed screenshots and labels too small to read. Decisions are drawn as numbered items with a recommendation, and the reader answers in the conversation.
+show finds the spot where the reader gets stuck and draws that spot instead. The result is a PNG the reader sees right in the conversation. For documents people keep or pass on, the same source also renders to one self-contained HTML file (it opens anywhere, also on a phone, with no external requests) or an A4 PDF. A renderer opens every page in a headless browser and refuses overlapping labels, text that spills out of a figure, squashed screenshots and labels too small to read. When a difference only shows by sliding between two versions or stepping through a flow, the picture comes with a link to a page that does that. Decisions are drawn as numbered items with a recommendation, and the reader answers in the conversation.
 
 ## What it draws
 
@@ -41,12 +41,12 @@ Building blocks the agent picks from:
 
 | Need | What show uses |
 |---|---|
-| Structure, data flow, state | `<ve-flow>` boxes and arrows, numbered steps, hand-drawn SVG |
+| Structure, data flow, state | `<ve-flow>` boxes and arrows, numbered steps, step playback on a linked page, hand-drawn SVG |
 | Numbers | `<ve-bars>`, `<ve-waffle>`, `<ve-stack>`, `<ve-line>`, `<ve-shift>` (before to after), Vega-Lite specs drawn from a data file |
 | Order and time | `<ve-seq>` sequence diagrams, `<ve-timeline>` |
-| Comparison and choice | `<ve-matrix>`, `<ve-quad>` (2x2), before and after screenshot pairs |
+| Comparison and choice | `<ve-matrix>`, `<ve-quad>` (2x2), before and after screenshot pairs, with a slider and difference view on a linked page |
 | Change review | `<ve-scope>` (asked, outside, reach), rendered `git diff`, `<ve-tree>` |
-| Screens | real screenshots with numbered marks |
+| Screens | real screenshots with numbered marks, a canvas of live screens joined at the buttons that lead on |
 | Reports | counted verdicts, numbered decisions, phone layout, A4 print and PDF |
 
 ## Install
@@ -106,7 +106,7 @@ skills/show/
   SKILL.md             entry point: purpose, principles, procedure
   steps/               document, build, draw, output
   catalogs/            figure choice, data tags, page recipes, style, Vega-Lite
-  variants/            change reports, data, screens, drawings
+  variants/            change reports, data, screens, drawings, slider and steps, screen canvas
   assets/              page, report and image skeletons
   kit/                 CSS, SVG defs, scripts, renderer, visual check, PNG and PDF output, bundled fonts
   scripts/             shared-space server, screenshots, diff to HTML, marks, stitching
@@ -122,7 +122,7 @@ show is built and used daily in Korean. The instructions the agent reads, verdic
 No. Any agent that reads a `SKILL.md` folder and can run Node works. The prompt hook and the optional Stop hook (`show.mjs nudge install`) are Claude Code only.
 
 **Does a page call out to the internet?**
-No. CSS, fonts, scripts and images are inlined, so a page opens offline and stays the same.
+No. CSS, fonts, scripts and images are inlined, so a page opens offline and stays the same. The one exception is the screen canvas, which loads React Flow from esm.sh inside its own frame.
 
 **Why not Mermaid?**
 The kit draws its own SVG so the renderer can measure every label and box and refuse a broken figure before anyone sees it.

@@ -6,7 +6,7 @@
 //   node show.mjs ensure                       서버가 떠 있는지 보고, 없으면 띄운다. 주소를 낸다
 //   node show.mjs publish <렌더한.html | 폴더> [--id <id>] [--project <이름>] [--replaces <옛 id>]
 //                                              공용 공간에 올린다. 같은 id 로 다시 올리면 페이지만 바뀐다
-//     폴더면 index.html 과 그 아래 파일을 함께 올린다. render --pdf 의 PDF 와 옆에 있는 같은 이름의 PNG 도 함께 올린다
+//     폴더면 index.html 과 그 아래 파일을 함께 올린다(화면 캔버스). 끼운 캔버스(<ve-canvas>), render --pdf 의 PDF 와 옆에 있는 같은 이름의 PNG 도 함께 올린다
 //     프로젝트는 --project, 없으면 파일 폴더의 git 저장소, 그다음 지금 폴더(cwd)의 git 저장소 이름이다. 둘 다 아니면 폴더 이름을 쓰고 WARN 을 낸다
 //     --replaces 는 같은 주제의 새 판을 다른 id 로 올릴 때 옛 판을 잇는다. 옛 판 머리에 새 판 띠가 붙고 목록에는 최신 판만 보인다
 //   node show.mjs list                         페이지 목록
@@ -252,15 +252,25 @@ async function main() {
     const index = isDir ? path.join(file, 'index.html') : file;
     await api(`/api/pages/${id}?${q}`, { method: 'PUT', headers: { 'content-type': 'text/html; charset=utf-8' }, body: fs.readFileSync(index) });
     const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-    const put = async (root, skip) => {
-      const files = walk(root).filter((f) => path.resolve(f) !== path.resolve(skip));
+    const put = async (root, skip, prefix = []) => {
+      const files = walk(root).filter((f) => !skip || path.resolve(f) !== path.resolve(skip));
       for (const f of files) {
-        const rel = path.relative(root, f).split(path.sep).map(encodeURIComponent).join('/');
+        const rel = [...prefix, ...path.relative(root, f).split(path.sep)].map(encodeURIComponent).join('/');
         await api(`/api/pages/${id}/files/${rel}`, { method: 'PUT', headers: { 'content-type': 'application/octet-stream' }, body: fs.readFileSync(f) });
       }
       return files.length;
     };
-    const uploaded = isDir ? await put(file, index) : 0;
+    let uploaded = isDir ? await put(file, index) : 0;
+    // 문서에 끼운 캔버스(<ve-canvas>)는 페이지 옆 폴더를 iframe 으로 연다. 그 폴더를 같은 상대 경로로 올린다
+    const embeds = [...new Set([...fs.readFileSync(index, 'utf8').matchAll(/data-ve-canvas-src="([^"]+)"/g)].map((m) => m[1]))];
+    for (const src of embeds) {
+      const parts = path.normalize(src).split(/[\\/]/).filter(Boolean);
+      if (path.isAbsolute(src) || parts.includes('..')) throw new Error(`캔버스 경로는 페이지 옆이어야 합니다: ${src}`);
+      const root = path.resolve(path.dirname(path.resolve(index)), src);
+      if (!fs.existsSync(path.join(root, 'index.html'))) throw new Error(`끼운 캔버스가 없습니다: ${root}/index.html. canvas.mjs build 를 먼저 돌립니다`);
+      uploaded += await put(root, null, parts);
+      console.log(`CANVAS ${src}`);
+    }
     // render --pdf 가 단 링크(data-show-pdf)가 가리키는 PDF 를 페이지 옆에서 찾아 함께 올린다
     const pdfHref = fs.readFileSync(index, 'utf8').match(/<a [^>]*data-show-pdf[^>]*href="([^"]+)"/)?.[1]
       ?? fs.readFileSync(index, 'utf8').match(/<a [^>]*href="([^"]+)"[^>]*data-show-pdf/)?.[1];
